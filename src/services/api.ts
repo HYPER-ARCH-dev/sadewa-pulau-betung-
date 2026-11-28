@@ -1818,6 +1818,40 @@ export const api = {
     }
   },
 
+  async getAdminUmkm(): Promise<{ success: boolean; data?: UmkmItem[]; error?: string }> {
+    try {
+      const res = await fetch(`${BASE_URL}/admin/umkm`, {
+        headers: getAuthHeaders()
+      });
+      return processResponse<UmkmItem[]>(res);
+    } catch (err: unknown) {
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  },
+
+  async registerPublicUmkm(payload: {
+    name: string;
+    ownerName: string;
+    phone: string;
+    category: UmkmItem['category'];
+    description: string;
+    priceRange?: string;
+    location?: string;
+  }): Promise<{ success: boolean; data?: { id: string; status: string }; message?: string; error?: string }> {
+    try {
+      const res = await fetch(`${BASE_URL}/public/umkm/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) return { success: false, error: json.error || 'Gagal mengirim pendaftaran UMKM.' };
+      return { success: true, data: json.data, message: json.message };
+    } catch (err: unknown) {
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  },
+
   async addUmkm(item: Partial<UmkmItem>): Promise<{ success: boolean; data?: UmkmItem; error?: string }> {
     try {
       const res = await fetch(`${BASE_URL}/admin/umkm`, {

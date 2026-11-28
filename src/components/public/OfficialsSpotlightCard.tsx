@@ -233,7 +233,7 @@ export const OfficialsSpotlightCard: React.FC<OfficialsSpotlightCardProps> = ({
       {/* Top Bar: Label, Auto-Slide Status & Controls */}
       <div className="relative z-10 flex items-center justify-between gap-2 mb-5">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-700/50 text-[10px] font-black uppercase tracking-widest transition-colors group-hover:border-emerald-400/60">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
           <span>{current?.sectionLabel || 'Perangkat Desa'}</span>
         </div>
 
@@ -300,6 +300,7 @@ export const OfficialsSpotlightCard: React.FC<OfficialsSpotlightCardProps> = ({
                     <img
                       src={current.photo.trim()}
                       alt={current.name}
+                      referrerPolicy="no-referrer"
                       onError={() =>
                         setImgErrors((prev) => ({ ...prev, [current.id]: true }))
                       }
@@ -317,14 +318,14 @@ export const OfficialsSpotlightCard: React.FC<OfficialsSpotlightCardProps> = ({
               </div>
 
               <div className="space-y-1 px-2">
-                <h3 className="text-xl font-black text-slate-900 dark:text-white tracking-tight leading-snug uppercase group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">
+                <h3 className="font-serif text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight leading-snug text-balance group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors">
                   {current.name}
                 </h3>
                 <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-[0.2em]">
                   {current.position}
                 </p>
                 {(current.nip || current.tenure) && (
-                  <p className="text-[10px] text-slate-400 font-medium italic">
+                  <p className="text-[10px] text-slate-400 dark:text-slate-400 font-medium italic">
                     {current.nip ? `NIP/NIAP: ${current.nip}` : current.tenure}
                   </p>
                 )}
@@ -333,13 +334,13 @@ export const OfficialsSpotlightCard: React.FC<OfficialsSpotlightCardProps> = ({
 
             {/* Quote / Bio */}
             <div className="relative">
-              <span className="absolute -top-4 -left-1 text-6xl text-emerald-500/10 font-serif leading-none">
+              <span className="absolute -top-4 -left-1 text-6xl text-emerald-500/15 font-serif leading-none">
                 “
               </span>
-              <p className="text-sm sm:text-[15px] text-slate-600 dark:text-slate-400 leading-relaxed italic relative z-10 text-center px-3 line-clamp-5 min-h-[5.5rem]">
+              <p className="font-serif text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed italic relative z-10 text-center px-3 line-clamp-5 min-h-[5.5rem]">
                 {current.quote}
               </p>
-              <span className="absolute -bottom-6 -right-1 text-6xl text-emerald-500/10 font-serif leading-none">
+              <span className="absolute -bottom-6 -right-1 text-6xl text-emerald-500/15 font-serif leading-none">
                 ”
               </span>
             </div>

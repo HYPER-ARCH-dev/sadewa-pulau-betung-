@@ -85,37 +85,39 @@ export const DocumentVerificationView: React.FC<DocumentVerificationViewProps> =
     window.print();
   };
 
+  const villageName = villageProfile?.villageName || 'Desa';
+
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto space-y-6">
         {/* Navigation Bar */}
         <div className="flex items-center justify-between no-print">
           <button
             onClick={onBack || (() => navigateTo('beranda'))}
-            className="inline-flex items-center space-x-2 text-xs font-semibold text-slate-600 hover:text-emerald-700 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-2xs transition-colors"
+            className="inline-flex items-center space-x-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 bg-white dark:bg-slate-900 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 shadow-2xs transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Kembali ke Beranda Desa</span>
           </button>
-          <div className="flex items-center space-x-1.5 text-xs text-slate-500 font-medium">
-            <QrCode className="w-4 h-4 text-emerald-600" />
+          <div className="flex items-center space-x-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium">
+            <QrCode className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>Portal Verifikasi Tanda Tangan Elektronik</span>
           </div>
         </div>
 
         {/* Search / Input Header */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-4 no-print">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 no-print">
           <div className="text-center max-w-xl mx-auto space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200/60 flex items-center justify-center mx-auto">
-              <ShieldCheck className="w-7 h-7 text-emerald-600" />
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800 flex items-center justify-center mx-auto">
+              <ShieldCheck className="w-7 h-7 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
               Verifikasi Keabsahan Dokumen Resmi
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500">
-              Pemerintah {villageProfile.villageName || 'Desa'}, {villageProfile.district || 'Kecamatan'}, {villageProfile.regency || 'Kabupaten'}
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-300">
+              Pemerintah {villageName}, {villageProfile.district || 'Kecamatan'}, {villageProfile.regency || 'Kabupaten'}
             </p>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-slate-400 dark:text-slate-400">
               Gunakan halaman ini untuk memeriksa keaslian dan status legalitas surat keterangan/pengantar yang diterbitkan dengan barcode QR resmi.
             </p>
           </div>
@@ -127,14 +129,14 @@ export const DocumentVerificationView: React.FC<DocumentVerificationViewProps> =
                 placeholder="Masukkan Nomor Surat / Nomor Resi (misal: REQ-PB-2026-001)"
                 value={searchCode}
                 onChange={(e) => setSearchCode(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 font-mono text-xs sm:text-sm uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono text-xs sm:text-sm uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
             </div>
             <button
               type="submit"
               disabled={loading || !searchCode.trim()}
-              className="px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold text-xs shadow-md transition-colors flex items-center justify-center space-x-2 shrink-0"
+              className="px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold text-xs shadow-md transition-colors flex items-center justify-center space-x-2 shrink-0 cursor-pointer"
             >
               {loading ? (
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -150,9 +152,9 @@ export const DocumentVerificationView: React.FC<DocumentVerificationViewProps> =
             <button
               type="button"
               onClick={() => setIsCameraOpen(true)}
-              className="inline-flex items-center space-x-2 px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-bold text-xs shadow-sm transition-all transform hover:scale-102 border border-slate-800"
+              className="inline-flex items-center space-x-2 px-5 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-amber-300 font-bold text-xs shadow-sm transition-all border border-slate-800 dark:border-slate-700 cursor-pointer"
             >
-              <Camera className="w-4 h-4 text-emerald-400 animate-pulse" />
+              <Camera className="w-4 h-4 text-emerald-400" />
               <span>Pindai Kode QR via Kamera HP</span>
             </button>
           </div>
@@ -160,10 +162,10 @@ export const DocumentVerificationView: React.FC<DocumentVerificationViewProps> =
 
         {/* Loading Spinner */}
         {loading && (
-          <div className="bg-white rounded-3xl p-12 border border-slate-200 text-center space-y-3">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-12 border border-slate-200 dark:border-slate-800 text-center space-y-3">
             <div className="w-10 h-10 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-sm font-semibold text-slate-700">Menghubungkan ke basis data register desa...</p>
-            <p className="text-xs text-slate-400">Memeriksa keaslian tanda tangan digital dan nomor surat</p>
+            <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Menghubungkan ke basis data register desa...</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500">Memeriksa keaslian tanda tangan digital dan nomor surat</p>
           </div>
         )}
 
@@ -175,7 +177,7 @@ export const DocumentVerificationView: React.FC<DocumentVerificationViewProps> =
           const hasCertificate = !!result.certificate;
 
           return (
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-md overflow-hidden animate-in fade-in zoom-in-95 duration-200">
               {/* Status Banner */}
               <div
                 className={`p-6 sm:p-8 text-white ${
@@ -236,7 +238,7 @@ export const DocumentVerificationView: React.FC<DocumentVerificationViewProps> =
                     </div>
                     <h2 className="text-lg sm:text-xl font-black tracking-tight">
                       {isVerified
-                        ? 'Dokumen Resmi Pemerintah Desa Pulau Betung'
+                        ? `Dokumen Resmi Pemerintah ${villageName}`
                         : isCancelled
                         ? 'Dokumen Telah Dibatalkan / Ditolak Resmi'
                         : isPending
@@ -245,9 +247,9 @@ export const DocumentVerificationView: React.FC<DocumentVerificationViewProps> =
                     </h2>
                     <p className="text-xs text-white/80 max-w-xl">
                       {isVerified
-                        ? 'Surat ini telah diverifikasi secara elektronik dan sah dikeluarkan oleh Pemerintah Desa Pulau Betung.'
+                        ? `Surat ini telah diverifikasi secara elektronik dan sah dikeluarkan oleh Pemerintah ${villageName}.`
                         : isCancelled
-                        ? 'PERINGATAN RESMI: Dokumen ini telah DIBATALKAN / DITOLAK oleh Pemdes Pulau Betung. Berkas fisik atau digital dari surat ini TIDAK LAGI BERLAKU.'
+                        ? `PERINGATAN RESMI: Dokumen ini telah DIBATALKAN / DITOLAK oleh Pemdes ${villageName}. Berkas fisik atau digital dari surat ini TIDAK LAGI BERLAKU.`
                         : isPending
                         ? 'Surat terdaftar di sistem arsip desa, namun masih dalam tahapan verifikasi berkas (Belum ditandatangani resmi oleh Kepala Desa).'
                         : result.error || 'Nomor surat atau kode registrasi yang Anda masukkan tidak terdaftar di sistem arsip desa.'}
@@ -261,82 +263,82 @@ export const DocumentVerificationView: React.FC<DocumentVerificationViewProps> =
                 <div className="p-6 sm:p-8 space-y-6">
                   {/* Alert banner in details */}
                   {isCancelled && (
-                    <div className="p-4 bg-rose-50 rounded-2xl border border-rose-200 text-xs text-rose-950 space-y-1.5">
-                      <p className="font-bold flex items-center gap-2 text-rose-800">
-                        <ShieldAlert className="w-4 h-4 text-rose-600" />
+                    <div className="p-4 bg-rose-50 dark:bg-rose-950/40 rounded-2xl border border-rose-200 dark:border-rose-800 text-xs text-rose-950 dark:text-rose-200 space-y-1.5">
+                      <p className="font-bold flex items-center gap-2 text-rose-800 dark:text-rose-300">
+                        <ShieldAlert className="w-4 h-4 text-rose-600 dark:text-rose-400" />
                         <span>Status Hukum: DIBATALKAN / DITOLAK</span>
                       </p>
-                      <p className="text-[11px] text-rose-800 leading-relaxed">
+                      <p className="text-[11px] text-rose-800 dark:text-rose-300 leading-relaxed">
                         Pengajuan atau lembaran surat ini telah dibatalkan oleh pihak berwenang. Segala salinan tercetak atau barcode QR yang menunjuk ke nomor registrasi ini tidak dapat digunakan sebagai bukti otentik.
                       </p>
                     </div>
                   )}
 
                   {isPending && (
-                    <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-950 space-y-1.5">
-                      <p className="font-bold flex items-center gap-2 text-amber-800">
-                        <Clock className="w-4 h-4 text-amber-600" />
+                    <div className="p-4 bg-amber-50 dark:bg-amber-950/40 rounded-2xl border border-amber-200 dark:border-amber-800 text-xs text-amber-950 dark:text-amber-200 space-y-1.5">
+                      <p className="font-bold flex items-center gap-2 text-amber-800 dark:text-amber-300">
+                        <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                         <span>Status Dokumen: DALAM PROSES VERIFIKASI</span>
                       </p>
-                      <p className="text-[11px] text-amber-800 leading-relaxed">
+                      <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
                         Permohonan surat sedang diproses oleh petugas/Sekdes/Kades. Setelah disetujui, surat resmi akan terbit dan barcode akan menjadi terverifikasi sah penuh.
                       </p>
                     </div>
                   )}
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/60 space-y-1">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                        <FileText className="w-3.5 h-3.5 text-emerald-600" />
+                        <FileText className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                         Nomor Surat Resmi
                       </span>
-                      <p className="font-mono text-sm sm:text-base font-bold text-slate-900">
+                      <p className="font-mono text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                         {result.certificate.officialLetterNumber || '-'}
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/60 space-y-1">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                        <QrCode className="w-3.5 h-3.5 text-emerald-600" />
+                        <QrCode className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                         Nomor Resi / Kode Registrasi
                       </span>
-                      <p className="font-mono text-sm sm:text-base font-bold text-emerald-800">
+                      <p className="font-mono text-sm sm:text-base font-bold text-emerald-800 dark:text-emerald-400">
                         {result.certificate.trackingCode}
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1 md:col-span-2">
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/60 space-y-1 md:col-span-2">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                        <Building2 className="w-3.5 h-3.5 text-emerald-600" />
+                        <Building2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                         Perihal / Jenis Layanan Surat
                       </span>
-                      <p className="text-sm sm:text-base font-bold text-slate-900">
+                      <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                         {result.certificate.serviceName}
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/60 space-y-1">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                        <User className="w-3.5 h-3.5 text-emerald-600" />
+                        <User className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                         Nama Pemohon / Warga
                       </span>
-                      <p className="text-sm sm:text-base font-bold text-slate-900">
+                      <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                         {result.certificate.citizenName}
                       </p>
-                      <p className="text-xs text-slate-500 font-mono">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                         NIK: {result.certificate.citizenNikMasked}
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/60 space-y-1">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+                        <Calendar className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                         Tanggal Penetapan / Pengesahan
                       </span>
-                      <p className="text-sm font-semibold text-slate-900">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
                         {result.certificate.completedAt || '-'}
                       </p>
-                      <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
                         <Clock className="w-3 h-3 text-slate-400" />
                         Dicek pada: {new Date(result.certificate.verificationTimestamp).toLocaleString('id-ID')}
                       </p>
@@ -345,36 +347,38 @@ export const DocumentVerificationView: React.FC<DocumentVerificationViewProps> =
 
                   {/* Legal Authority Footnote */}
                   <div className={`p-4 rounded-2xl border flex items-start gap-3 ${
-                    isVerified ? 'bg-emerald-50/70 border-emerald-200/60' : 'bg-slate-50 border-slate-200'
+                    isVerified
+                      ? 'bg-emerald-50/70 dark:bg-emerald-950/40 border-emerald-200/60 dark:border-emerald-800/60'
+                      : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700'
                   }`}>
                     {isVerified ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                     ) : (
-                      <ShieldAlert className="w-5 h-5 text-slate-600 shrink-0 mt-0.5" />
+                      <ShieldAlert className="w-5 h-5 text-slate-600 dark:text-slate-400 shrink-0 mt-0.5" />
                     )}
-                    <div className="text-xs text-slate-800 space-y-0.5">
+                    <div className="text-xs text-slate-800 dark:text-slate-200 space-y-0.5">
                       <p className="font-bold">Keabsahan Tanda Tangan Elektronik</p>
-                      <p className="text-[11px] text-slate-600 leading-relaxed">
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
                         Sesuai UU No. 11 Tahun 2008 tentang ITE, barcode QR ini berfungsi sebagai bukti otentifikasi keaslian terpusat tanpa stempel basah konvensional.
                       </p>
-                      <p className="text-[11px] text-slate-700 font-medium pt-1">
+                      <p className="text-[11px] text-slate-700 dark:text-slate-300 font-medium pt-1">
                         Otoritas Penerbit: {result.certificate.authority}
                       </p>
                     </div>
                   </div>
 
                   {/* Print Button */}
-                  <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-4 border-t border-slate-100 no-print">
+                  <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800 no-print">
                     <button
                       onClick={handlePrintVerification}
-                      className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors flex items-center justify-center space-x-2"
+                      className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors flex items-center justify-center space-x-2 cursor-pointer"
                     >
-                      <Printer className="w-4 h-4 text-slate-500" />
+                      <Printer className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                       <span>Cetak Lembar Verifikasi</span>
                     </button>
                     <button
                       onClick={onBack || (() => navigateTo('layanan'))}
-                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-md transition-colors flex items-center justify-center space-x-2"
+                      className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-md transition-colors flex items-center justify-center space-x-2 cursor-pointer"
                     >
                       <ExternalLink className="w-4 h-4" />
                       <span>Kembali ke Layanan Warga</span>
@@ -383,7 +387,7 @@ export const DocumentVerificationView: React.FC<DocumentVerificationViewProps> =
                 </div>
               ) : (
                 <div className="p-6 sm:p-8 space-y-4">
-                  <div className="p-4 bg-rose-50 rounded-2xl border border-rose-200 text-xs text-rose-800 leading-relaxed space-y-2">
+                  <div className="p-4 bg-rose-50 dark:bg-rose-950/40 rounded-2xl border border-rose-200 dark:border-rose-800 text-xs text-rose-800 dark:text-rose-200 leading-relaxed space-y-2">
                     <p className="font-bold">Peringatan Keamanan:</p>
                     <p>
                       Dokumen dengan kode <strong className="font-mono">{searchCode}</strong> tidak dapat divalidasi. Hal ini dapat disebabkan oleh:
@@ -401,7 +405,7 @@ export const DocumentVerificationView: React.FC<DocumentVerificationViewProps> =
                         setSearched(false);
                         setResult(null);
                       }}
-                      className="px-5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition-colors"
+                      className="px-5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
                     >
                       Coba Nomor Lain
                     </button>

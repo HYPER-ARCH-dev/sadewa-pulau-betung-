@@ -284,7 +284,7 @@ export const LetterPreviewContainer: React.FC<LetterPreviewContainerProps> = ({
           ===================================================================== */}
       <div
         ref={printRef}
-        className="relative bg-white border border-slate-300 shadow-md rounded-xl p-8 text-black font-serif print:border-none print:shadow-none print:p-0 print:m-0 print:w-full min-h-0 h-auto"
+        className="official-letter-arial relative bg-white border border-slate-300 shadow-md rounded-xl p-8 text-black print:border-none print:shadow-none print:p-0 print:m-0 print:w-full min-h-0 h-auto"
       >
         {/* ===================================================================
             4. WATERMARK DINAMIS (HANYA KELAS A ATAU STATUS DRAF)
@@ -358,7 +358,7 @@ export const LetterPreviewContainer: React.FC<LetterPreviewContainerProps> = ({
           <h1 className="text-base font-black underline tracking-wide uppercase text-black">
             {formatConfig.name}
           </h1>
-          <p className="text-xs font-serif mt-0.5 font-semibold text-slate-900">
+          <p className="text-xs mt-0.5 font-semibold text-slate-900">
             Nomor: {request.officialLetterNumber || `470 / ${request.trackingCode.replace(/[^0-9]/g, '') || '001'} / SK / ${villageProfile?.letterCodePrefix || 'DS'} / ${new Date().getFullYear()}`}
           </p>
         </div>
@@ -468,7 +468,7 @@ export const LetterPreviewContainer: React.FC<LetterPreviewContainerProps> = ({
           </div>
 
           {/* KOLOM KANAN: SIMULASI TTE (TANDA TANGAN ELEKTRONIK) KEPALA DESA */}
-          <div className="text-right font-serif space-y-0">
+          <div className="text-right space-y-0">
             <p className="text-xs text-black">
               Dikeluarkan di: {villagePureName}
             </p>

@@ -29,15 +29,38 @@ import {
   tenantResolverMiddleware,
   resolveTenantContextBySlug
 } from './middleware/tenantResolver';
-import { sanitizeDiagnosticMessage } from './db/connection-diagnostic';
+import { sanitizeDiagnosticMessage, verifyDatabaseConnectionDiagnostic, DatabaseDiagnosticReport } from './db/connection-diagnostic';
 import authRouter from './routes/auth';
 import publicRouter from './routes/public';
 import adminRouter from './routes/admin';
 import platformRouter from './routes/platform';
-import uploadRouter from './routes/upload';
+import uploadRouter, { handleServePublicCloudFallback, probeSupabaseStorageHealth } from './routes/upload';
 import aiRouter from './routes/ai';
 import { publicGisRouter, adminGisRouter } from './routes/gis';
 import { SERVER_CONFIG } from './config/constants';
+
+const healthDbDiagnosticCache: {
+  checkedAt: number;
+  report: DatabaseDiagnosticReport | null;
+} = {
+  checkedAt: 0,
+  report: null
+};
+
+async function getCachedDbDiagnostic(ttlMs: number = 30000): Promise<DatabaseDiagnosticReport | null> {
+  const now = Date.now();
+  if (healthDbDiagnosticCache.report && now - healthDbDiagnosticCache.checkedAt < ttlMs) {
+    return healthDbDiagnosticCache.report;
+  }
+  try {
+    const report = await verifyDatabaseConnectionDiagnostic({ silent: true, checkLiveConnection: true });
+    healthDbDiagnosticCache.checkedAt = now;
+    healthDbDiagnosticCache.report = report;
+    return report;
+  } catch {
+    return null;
+  }
+}
 
 export function createApiApp(): express.Express {
   const app = express();
@@ -161,6 +184,7 @@ export function createApiApp(): express.Express {
   if (legacyPublicUploadsPath !== publicUploadsStaticDir && fs.existsSync(legacyPublicUploadsPath)) {
     app.use('/uploads/public', express.static(legacyPublicUploadsPath));
   }
+  app.use('/uploads', handleServePublicCloudFallback);
 
   // ==========================================================================
   // 📱 MANIFEST PWA DINAMIS PER-DESA (/manifest.webmanifest)
@@ -224,7 +248,11 @@ export function createApiApp(): express.Express {
     const dbUrl = process.env.DATABASE_URL || '';
     const directUrl = process.env.DIRECT_URL || '';
 
-    const dbProbe = await probeDatabaseStatus(30000);
+    const [dbProbe, dbDiag, storageProbe] = await Promise.all([
+      probeDatabaseStatus(30000),
+      getCachedDbDiagnostic(30000),
+      probeSupabaseStorageHealth(30000)
+    ]);
     const dbReachable = dbProbe.reachable;
     const dbErrorCode = dbProbe.errorCode;
     const dbErrorSummary = dbProbe.errorSummary;
@@ -242,10 +270,11 @@ export function createApiApp(): express.Express {
         databaseConfigured: Boolean(dbUrl),
         directUrlConfigured: Boolean(directUrl),
         sessionSecretReady,
-        supabaseStorageConfigured: Boolean(
-          process.env.SUPABASE_URL &&
-            (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_KEY)
-        ),
+        supabaseStorageConfigured: storageProbe.configured,
+        supabaseStorageReachable: storageProbe.reachable,
+        supabaseStorageBucket: storageProbe.bucketName,
+        supabaseStorageStatusCode: storageProbe.statusCode,
+        supabaseStorageErrorSummary: storageProbe.errorSummary,
         geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
         migrationPhase: process.env.MIGRATION_PHASE || 'UNSET',
         dbUsesPoolerPort: dbUrl.includes(':6543'),
@@ -253,7 +282,12 @@ export function createApiApp(): express.Express {
         dbHasSchemaParam: dbUrl.includes('schema=sadewa'),
         dbReachable,
         dbErrorCode,
-        dbErrorSummary
+        dbErrorSummary,
+        directUrlReachable: dbDiag ? dbDiag.directUrl.liveConnection === 'CONNECTED' : null,
+        directUrlHasSchemaParam: dbDiag ? dbDiag.directUrl.hasSadewaSchema : directUrl.includes('schema=sadewa'),
+        directUrlErrorSummary: dbDiag?.directUrl.sanitizedError || null,
+        databaseMatchesDirectRef: dbDiag?.databaseMatchesDirectRef ?? null,
+        sadewaSchemaExists: dbDiag?.databaseUrl.sadewaSchemaExists ?? dbDiag?.directUrl.sadewaSchemaExists ?? null
       },
       timestamp: new Date().toISOString()
     });

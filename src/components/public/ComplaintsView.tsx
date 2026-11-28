@@ -17,7 +17,7 @@ export const ComplaintsView: React.FC = () => {
   const [reporterName, setReporterName] = useState('');
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [reporterContact, setReporterContact] = useState('');
-  const [location, setLocation] = useState('Dusun Betung Indah');
+  const [location, setLocation] = useState('');
   const [createdTicket, setCreatedTicket] = useState<string | null>(null);
 
   // Tracking state
@@ -139,15 +139,15 @@ export const ComplaintsView: React.FC = () => {
             className="max-w-3xl mx-auto space-y-6"
           >
           {createdTicket ? (
-            <div className="bg-white rounded-3xl p-8 border border-amber-300 shadow-xl text-center space-y-4 animate-in fade-in">
-              <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 border border-amber-300 dark:border-amber-700 shadow-xl text-center space-y-4 animate-in fade-in">
+              <div className="w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <h2 className="text-2xl font-bold text-slate-900">Laporan Berhasil Terkirim!</h2>
-              <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
+              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Laporan Berhasil Terkirim!</h2>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto">
                 Terima kasih atas kepedulian Anda. Laporan pengaduan telah masuk ke tim penanganan desa. Simpan nomor tiket berikut:
               </p>
-              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 inline-block font-mono text-xl sm:text-2xl font-black text-amber-900 tracking-wider">
+              <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 inline-block font-mono text-xl sm:text-2xl font-black text-amber-900 dark:text-amber-300 tracking-wider">
                 {createdTicket}
               </div>
               <div className="flex justify-center gap-3 pt-2">
@@ -157,25 +157,25 @@ export const ComplaintsView: React.FC = () => {
                     setActiveTab('track');
                     setCreatedTicket(null);
                   }}
-                  className="px-5 py-2.5 rounded-xl bg-amber-700 text-white font-bold text-xs hover:bg-amber-800"
+                  className="px-5 py-2.5 rounded-xl bg-amber-700 text-white font-bold text-xs hover:bg-amber-800 cursor-pointer"
                 >
                   Pantau Tiket Sekarang
                 </button>
                 <button
                   onClick={() => setCreatedTicket(null)}
-                  className="px-5 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200"
+                  className="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
                 >
                   Tulis Laporan Lain
                 </button>
               </div>
             </div>
           ) : (
-            <div className="bg-slate-900/90 dark:bg-slate-950/90 rounded-[2.5rem] p-6 sm:p-10 border border-fuchsia-500/30 shadow-2xl space-y-6 text-white backdrop-blur-md">
+            <div className="bg-slate-900/95 dark:bg-slate-950/95 rounded-[2.5rem] p-6 sm:p-10 border border-fuchsia-500/30 shadow-2xl space-y-6 text-white backdrop-blur-md">
               <div className="flex items-center space-x-3 border-b border-fuchsia-500/20 pb-4">
-                <AlertCircle className="w-6 h-6 text-fuchsia-400 animate-pulse" />
+                <AlertCircle className="w-6 h-6 text-fuchsia-400 shrink-0" />
                 <div>
                   <h2 className="text-xl font-extrabold text-white">Formulir Aspirasi & Pengaduan Warga</h2>
-                  <p className="text-xs text-fuchsia-200/70">
+                  <p className="text-xs text-fuchsia-200/80">
                     Semua laporan diperiksa oleh Pemerintah Desa secara objektif, aman, dan berkala.
                   </p>
                 </div>
@@ -183,13 +183,13 @@ export const ComplaintsView: React.FC = () => {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-200 mb-1">
                     Kategori Laporan *
                   </label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as Complaint['category'])}
-                    className="w-full text-xs sm:text-sm px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
+                    className="w-full text-xs sm:text-sm px-4 py-2.5 rounded-xl border border-slate-700 focus:outline-none focus:ring-2 focus:ring-fuchsia-500 bg-slate-800 text-white"
                   >
                     <option value="infrastruktur">Infrastruktur (Jalan, Jembatan, Gorong-gorong, Air Bersih)</option>
                     <option value="pelayanan_desa">Pelayanan Kantor Desa / Administrasi</option>
@@ -201,7 +201,7 @@ export const ComplaintsView: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-200 mb-1">
                     Judul Pokok Pengaduan *
                   </label>
                   <input
@@ -210,12 +210,12 @@ export const ComplaintsView: React.FC = () => {
                     placeholder="Contoh: Lampu jalan tenaga surya di Dusun Teluk Melintang padam"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-200 mb-1">
                     Isi Laporan / Rincian Masalah *
                   </label>
                   <textarea
@@ -224,30 +224,30 @@ export const ComplaintsView: React.FC = () => {
                     placeholder="Ceritakan kejadian, waktu, atau kondisi permasalahan selengkap mungkin..."
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
-                    className="w-full text-xs px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full text-xs px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-200 mb-1">
                     Lokasi Terjadinya Kejadian (RT / Dusun / Patokan) *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="Contoh: RT 03 Dusun Betung Indah dekat Poskesdes"
+                    placeholder="Contoh: RT 03 Dusun I dekat Poskesdes"
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
-                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
                   />
                 </div>
 
                 {/* Privacy & Anonymous Option */}
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-2">
-                      <EyeOff className="w-4 h-4 text-slate-600" />
-                      <span className="text-xs font-bold text-slate-800">Opsi Pengaduan Anonim:</span>
+                      <EyeOff className="w-4 h-4 text-fuchsia-300" />
+                      <span className="text-xs font-bold text-white">Opsi Pengaduan Anonim:</span>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer">
                       <input
@@ -256,14 +256,14 @@ export const ComplaintsView: React.FC = () => {
                         onChange={(e) => setIsAnonymous(e.target.checked)}
                         className="sr-only peer"
                       />
-                      <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-600"></div>
+                      <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-500 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-fuchsia-500"></div>
                     </label>
                   </div>
 
                   {!isAnonymous ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        <label className="block text-[11px] font-semibold text-slate-300 mb-1">
                           Nama Pelapor (Opsional)
                         </label>
                         <input
@@ -271,11 +271,11 @@ export const ComplaintsView: React.FC = () => {
                           placeholder="Nama Anda"
                           value={reporterName}
                           onChange={(e) => setReporterName(e.target.value)}
-                          className="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                          className="w-full text-xs px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 text-white placeholder:text-slate-500"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        <label className="block text-[11px] font-semibold text-slate-300 mb-1">
                           Nomor Kontak / WhatsApp (Untuk konfirmasi petugas)
                         </label>
                         <input
@@ -283,12 +283,12 @@ export const ComplaintsView: React.FC = () => {
                           placeholder="08xxxxxxxxxx"
                           value={reporterContact}
                           onChange={(e) => setReporterContact(e.target.value)}
-                          className="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                          className="w-full text-xs px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 text-white placeholder:text-slate-500"
                         />
                       </div>
                     </div>
                   ) : (
-                    <p className="text-[11px] text-amber-800">
+                    <p className="text-[11px] text-amber-300">
                       Identitas Anda akan disembunyikan sepenuhnya sebagai <em>"Warga Masyarakat (Anonim)"</em> di seluruh catatan publik.
                     </p>
                   )}
@@ -319,10 +319,10 @@ export const ComplaintsView: React.FC = () => {
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
             className="max-w-2xl mx-auto space-y-6"
           >
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Pelacakan Tiket Laporan</h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">Pelacakan Tiket Laporan</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 Ketik nomor tiket pengaduan yang Anda terima (contoh: ADU-PB-2026-001).
               </p>
             </div>
@@ -333,7 +333,7 @@ export const ComplaintsView: React.FC = () => {
                 placeholder="ADU-PB-2026-XXX"
                 value={ticketSearch}
                 onChange={(e) => setTicketSearch(e.target.value)}
-                className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-sm tracking-wider uppercase focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono text-sm tracking-wider uppercase focus:outline-none focus:ring-2 focus:ring-amber-500"
               />
               <button
                 type="submit"
@@ -344,63 +344,63 @@ export const ComplaintsView: React.FC = () => {
             </form>
 
             {searched && (
-              <div className="pt-4 border-t border-slate-100">
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
                 {!searchResult ? (
-                  <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 text-center">
+                  <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-800 dark:text-rose-300 text-center">
                     Nomor tiket <strong className="font-mono">{ticketSearch}</strong> tidak ditemukan.
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                    <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/70 rounded-2xl border border-slate-200 dark:border-slate-700">
                       <div>
-                        <span className="font-mono text-xs text-amber-800 font-bold block">
+                        <span className="font-mono text-xs text-amber-800 dark:text-amber-400 font-bold block">
                           {searchResult.ticketNumber}
                         </span>
-                        <h3 className="text-base font-bold text-slate-900 mt-0.5">{searchResult.title}</h3>
-                        <span className="text-[11px] text-slate-500">
+                        <h3 className="text-base font-bold text-slate-900 dark:text-white mt-0.5">{searchResult.title}</h3>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
                           Kategori: {searchResult.category} • Tanggal: {searchResult.createdAt}
                         </span>
                       </div>
                       <ComplaintStatusBadge status={searchResult.status} />
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-2 text-xs">
-                      <span className="font-bold text-slate-700 block">Uraian Laporan:</span>
-                      <p className="text-slate-600 leading-relaxed">{searchResult.content}</p>
-                      <div className="pt-2 text-slate-400 text-[11px] flex items-center space-x-1">
+                    <div className="p-4 rounded-2xl bg-white dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+                      <span className="font-bold text-slate-700 dark:text-slate-200 block">Uraian Laporan:</span>
+                      <p className="text-slate-600 dark:text-slate-300 leading-relaxed">{searchResult.content}</p>
+                      <div className="pt-2 text-slate-400 dark:text-slate-500 text-[11px] flex items-center space-x-1">
                         <MapPin className="w-3.5 h-3.5 text-slate-400" />
                         <span>Lokasi: {searchResult.location}</span>
                       </div>
                     </div>
 
                     {/* Respon Tindak Lanjut Petugas */}
-                    <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2 text-xs text-amber-900">
+                    <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-2 text-xs text-amber-900 dark:text-amber-200">
                       <div className="flex items-center space-x-2 font-bold">
-                        <MessageSquare className="w-4 h-4 text-amber-700" />
+                        <MessageSquare className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                         <span>Tanggapan Pemerintah Desa:</span>
                       </div>
                       {searchResult.adminResponse ? (
-                        <p className="text-slate-700 leading-relaxed">{searchResult.adminResponse}</p>
+                        <p className="text-slate-700 dark:text-slate-200 leading-relaxed">{searchResult.adminResponse}</p>
                       ) : (
-                        <p className="text-slate-500 italic">
+                        <p className="text-slate-500 dark:text-slate-400 italic">
                           Laporan telah tercatat dan sedang dalam antrean verifikasi lapangan oleh aparat desa.
                         </p>
                       )}
                       
                       {/* Proof of Work Display */}
                       {searchResult.status === 'selesai' && searchResult.fotoBuktiPenyelesaian && (
-                        <div className="mt-3 space-y-2 pt-2 border-t border-amber-200/50">
-                           <div className="h-32 w-full rounded-xl overflow-hidden border border-amber-200">
-                             <img src={searchResult.fotoBuktiPenyelesaian} alt="Bukti Selesai" className="w-full h-full object-cover" />
+                        <div className="mt-3 space-y-2 pt-2 border-t border-amber-200/50 dark:border-amber-800/50">
+                           <div className="h-32 w-full rounded-xl overflow-hidden border border-amber-200 dark:border-amber-800">
+                             <img src={searchResult.fotoBuktiPenyelesaian} alt="Bukti Selesai" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                            </div>
-                           <div className="text-[11px] font-medium text-amber-900 bg-white p-2 rounded-lg border border-amber-200">
+                           <div className="text-[11px] font-medium text-amber-900 dark:text-amber-200 bg-white dark:bg-slate-900 p-2 rounded-lg border border-amber-200 dark:border-amber-800">
                              <strong>Catatan Kerja:</strong> {searchResult.catatanTindakLanjut || '-'}
                            </div>
                         </div>
                       )}
 
                       {searchResult.respondedBy && (
-                        <div className="text-[11px] text-amber-800 pt-1 border-t border-amber-200/50">
+                        <div className="text-[11px] text-amber-800 dark:text-amber-300 pt-1 border-t border-amber-200/50 dark:border-amber-800/50">
                           Ditindaklanjuti oleh: {searchResult.respondedBy} ({searchResult.updatedAt})
                         </div>
                       )}
@@ -423,7 +423,7 @@ export const ComplaintsView: React.FC = () => {
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
             className="space-y-4"
           >
-          <div className="text-xs text-slate-500 mb-2">
+          <div className="text-xs text-slate-500 dark:text-slate-400 mb-2">
             Menampilkan rekapitulasi aspirasi masyarakat yang telah diverifikasi dan tindak lanjut penanganannya.
           </div>
 
@@ -431,27 +431,27 @@ export const ComplaintsView: React.FC = () => {
             {complaints.map((item) => (
               <div
                 key={item.id}
-                className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3 flex flex-col justify-between"
+                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3 flex flex-col justify-between"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] text-amber-800 font-bold">
+                    <span className="font-mono text-[11px] text-amber-800 dark:text-amber-400 font-bold">
                       {item.ticketNumber}
                     </span>
                     <ComplaintStatusBadge status={item.status} />
                   </div>
-                  <h4 className="font-bold text-sm text-slate-900 leading-snug">{item.title}</h4>
-                  <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">{item.content}</p>
+                  <h4 className="font-bold text-sm text-slate-900 dark:text-white leading-snug">{item.title}</h4>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-3 leading-relaxed">{item.content}</p>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 text-[11px] text-slate-500 flex flex-col gap-1.5">
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
                     <span>Pelapor: {item.reporterName}</span>
                     <span>{item.createdAt}</span>
                   </div>
                   {item.adminResponse && (
-                    <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-100 mt-1">
-                      <span className="font-bold block text-[10px] uppercase text-emerald-800">
+                    <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border border-emerald-100 dark:border-emerald-800/60 mt-1">
+                      <span className="font-bold block text-[10px] uppercase text-emerald-800 dark:text-emerald-300">
                         Tindak Lanjut:
                       </span>
                       <span className="line-clamp-2">{item.adminResponse}</span>
@@ -459,10 +459,10 @@ export const ComplaintsView: React.FC = () => {
                       {/* Proof of Work Display */}
                       {item.status === 'selesai' && item.fotoBuktiPenyelesaian && (
                         <div className="mt-3 space-y-2">
-                           <div className="h-24 w-full rounded-xl overflow-hidden border border-emerald-200">
-                             <img src={item.fotoBuktiPenyelesaian} alt="Bukti Selesai" className="w-full h-full object-cover" />
+                           <div className="h-24 w-full rounded-xl overflow-hidden border border-emerald-200 dark:border-emerald-800">
+                             <img src={item.fotoBuktiPenyelesaian} alt="Bukti Selesai" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                            </div>
-                           <div className="text-[10px] font-medium text-emerald-800 bg-white p-2 rounded-lg border border-emerald-200">
+                           <div className="text-[10px] font-medium text-emerald-800 dark:text-emerald-200 bg-white dark:bg-slate-900 p-2 rounded-lg border border-emerald-200 dark:border-emerald-800">
                              <strong>Catatan Kerja:</strong> {item.catatanTindakLanjut || '-'}
                            </div>
                         </div>

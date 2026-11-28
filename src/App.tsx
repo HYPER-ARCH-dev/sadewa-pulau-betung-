@@ -1,5 +1,13 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
-import { motion, AnimatePresence, MotionConfig } from 'motion/react';
+import React, { useState, useEffect, useLayoutEffect, Suspense, lazy } from 'react';
+import {
+  motion,
+  AnimatePresence,
+  MotionConfig,
+  Variants,
+  useAnimate,
+  stagger,
+  useReducedMotion,
+} from 'motion/react';
 import { AppProvider, useApp as useAppContext } from './context/AppContext';
 import { Header } from './components/common/Header';
 import { Footer } from './components/common/Footer';
@@ -232,6 +240,114 @@ class ModuleErrorBoundary extends React.Component<
   }
 }
 
+const pageTransitionVariants: Variants = {
+  initial: {
+    opacity: 0,
+    y: 18,
+  },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.34,
+      ease: [0.22, 1, 0.36, 1],
+      when: 'beforeChildren',
+      staggerChildren: 0.06,
+      delayChildren: 0.02,
+    },
+  },
+  exit: {
+    opacity: 0,
+    y: -10,
+    transition: {
+      duration: 0.18,
+      ease: [0.4, 0, 1, 1],
+    },
+  },
+};
+
+const pageSectionVariants: Variants = {
+  initial: {
+    opacity: 0,
+    y: 14,
+  },
+  animate: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.32,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  },
+};
+
+const StaggeredPageShell: React.FC<{ viewKey: string; children: React.ReactNode }> = ({
+  viewKey,
+  children,
+}) => {
+  const [scope, animate] = useAnimate();
+  const shouldReduceMotion = useReducedMotion();
+
+  useLayoutEffect(() => {
+    const container = scope.current;
+    if (!container || shouldReduceMotion) return;
+
+    const rootEl = container.firstElementChild as HTMLElement | null;
+    if (!rootEl) return;
+
+    const targets = (Array.from(rootEl.children) as HTMLElement[])
+      .filter((el) => {
+        if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return false;
+        if (el.style.opacity !== '' || el.style.transform !== '') return false;
+        const pos = window.getComputedStyle(el).position;
+        return pos !== 'fixed';
+      })
+      .slice(0, 8);
+
+    if (targets.length === 0) return;
+
+    let cancelled = false;
+
+    targets.forEach((el) => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(18px)';
+    });
+
+    const controls = animate(
+      targets,
+      { opacity: [0, 1], y: [18, 0] },
+      {
+        duration: 0.36,
+        delay: stagger(0.055, { startDelay: 0.03 }),
+        ease: [0.22, 1, 0.36, 1],
+      }
+    );
+
+    controls.then(() => {
+      if (cancelled) return;
+      targets.forEach((el) => {
+        el.style.opacity = '';
+        el.style.transform = '';
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      controls.stop();
+      targets.forEach((el) => {
+        el.style.opacity = '';
+        el.style.transform = '';
+      });
+    };
+  }, [viewKey, animate, scope, shouldReduceMotion]);
+
+  return (
+    <motion.div ref={scope} variants={pageSectionVariants} className="w-full min-w-0">
+      {children}
+    </motion.div>
+  );
+};
+
 const MainContent: React.FC = () => {
   const { currentView, currentUser, navigateTo, villageProfile, setIsSearchOpen, isLoading, setIsLoading } = useAppContext();
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
@@ -316,6 +432,19 @@ const MainContent: React.FC = () => {
         });
       }
     }
+  }, []);
+
+  useEffect(() => {
+    const handleOpenVerify = (event: Event) => {
+      const detail = (event as CustomEvent<{ trackingCode?: string; letterNumber?: string }>).detail || {};
+      setVerificationModal({
+        isOpen: true,
+        trackingCode: detail.trackingCode || '',
+        letterNumber: detail.letterNumber
+      });
+    };
+    window.addEventListener('sadewa:open-qr-verify', handleOpenVerify);
+    return () => window.removeEventListener('sadewa:open-qr-verify', handleOpenVerify);
   }, []);
 
   // Scroll to top on view change
@@ -410,20 +539,20 @@ const MainContent: React.FC = () => {
       case 'admin_posyandu':
         if (!currentUser) {
           return (
-            <div className="max-w-md mx-auto my-20 p-8 bg-white rounded-3xl border border-slate-200 shadow-xl text-center space-y-5">
-              <div className="w-16 h-16 rounded-2xl bg-slate-900 text-amber-300 flex items-center justify-center mx-auto shadow-md">
+            <div className="max-w-md mx-auto my-20 p-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl text-center space-y-5">
+              <div className="w-16 h-16 rounded-2xl bg-slate-900 dark:bg-slate-800 text-amber-300 flex items-center justify-center mx-auto shadow-md border border-slate-800 dark:border-slate-700">
                 <Lock className="w-8 h-8" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-slate-900">Akses Terbatas Staf Desa</h2>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                <h2 className="font-serif text-xl font-bold text-slate-900 dark:text-white text-balance">Akses Terbatas Staf Desa</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
                   Halaman pengelolaan e-Posyandu ini hanya diperuntukkan bagi Bidan Desa, TPK, dan Aparatur Desa.
                 </p>
               </div>
               <div className="pt-2">
                 <button
                   onClick={() => setIsAdminModalOpen(true)}
-                  className="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-md transition-colors flex items-center justify-center space-x-2"
+                  className="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-md transition-colors flex items-center justify-center space-x-2 cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4 text-amber-300" />
                   <span>Buka Otentikasi Masuk Admin</span>
@@ -437,20 +566,20 @@ const MainContent: React.FC = () => {
       case 'admin_dashboard':
         if (!currentUser) {
           return (
-            <div className="max-w-md mx-auto my-20 p-8 bg-white rounded-3xl border border-slate-200 shadow-xl text-center space-y-5">
-              <div className="w-16 h-16 rounded-2xl bg-slate-900 text-amber-300 flex items-center justify-center mx-auto shadow-md">
+            <div className="max-w-md mx-auto my-20 p-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl text-center space-y-5">
+              <div className="w-16 h-16 rounded-2xl bg-slate-900 dark:bg-slate-800 text-amber-300 flex items-center justify-center mx-auto shadow-md border border-slate-800 dark:border-slate-700">
                 <Lock className="w-8 h-8" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-slate-900">Akses Terbatas Staf Desa</h2>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                <h2 className="font-serif text-xl font-bold text-slate-900 dark:text-white text-balance">Akses Terbatas Staf Desa</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
                   Halaman pengelolaan ini hanya diperuntukkan bagi perangkat dan aparatur Pemerintah {villageProfile.villageName || 'Desa'} berwenang.
                 </p>
               </div>
               <div className="pt-2">
                 <button
                   onClick={() => setIsAdminModalOpen(true)}
-                  className="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-md transition-colors flex items-center justify-center space-x-2"
+                  className="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-md transition-colors flex items-center justify-center space-x-2 cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4 text-amber-300" />
                   <span>Buka Otentikasi Masuk Admin</span>
@@ -458,7 +587,7 @@ const MainContent: React.FC = () => {
               </div>
               <button
                 onClick={() => navigateTo('beranda')}
-                className="text-xs text-slate-400 hover:text-slate-600 block mx-auto underline"
+                className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 block mx-auto underline cursor-pointer"
               >
                 Kembali ke Halaman Beranda Publik
               </button>
@@ -481,7 +610,7 @@ const MainContent: React.FC = () => {
           <motion.div 
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5 }}
-            className="fixed inset-0 z-[9999] bg-white flex flex-col items-center justify-center p-4 sm:p-8"
+            className="fixed inset-0 z-[9999] bg-white dark:bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-8"
           >
             <motion.div
               initial={{ opacity: 0 }}
@@ -539,16 +668,15 @@ const MainContent: React.FC = () => {
             <motion.div
               key={currentView}
               className="w-full min-w-0"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ 
-                duration: 0.26, 
-                ease: [0.22, 1, 0.36, 1]
-              }}
+              variants={pageTransitionVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
             >
               <Suspense fallback={<PageSkeleton />}>
-                {renderCurrentView()}
+                <StaggeredPageShell viewKey={currentView}>
+                  {renderCurrentView()}
+                </StaggeredPageShell>
               </Suspense>
             </motion.div>
           </AnimatePresence>

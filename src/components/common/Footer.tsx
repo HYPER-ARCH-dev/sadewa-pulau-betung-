@@ -51,6 +51,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenSearch, onOpenAdminModal }
                       <img
                         src={villageProfile.villageLogoUrl.trim()}
                         alt="Logo Desa"
+                        referrerPolicy="no-referrer"
                         className="h-14 w-auto max-w-[72px] object-contain drop-shadow-2xl brightness-110"
                         onError={() => setLogoError(true)}
                       />
@@ -65,7 +66,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenSearch, onOpenAdminModal }
                     <span className="text-[9px] uppercase font-black tracking-[0.3em] text-emerald-500 bg-emerald-500/10 px-2.5 py-0.5 rounded-full inline-block mb-1.5">
                       PORTAL RESMI
                     </span>
-                    <h3 className="text-xl font-black text-white tracking-tighter uppercase leading-tight truncate">
+                    <h3 className="font-serif text-xl font-bold text-white tracking-tight leading-tight truncate">
                       {villageProfile.villageName || 'Pemerintah Desa'}
                     </h3>
                     <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">
@@ -143,16 +144,15 @@ export const Footer: React.FC<FooterProps> = ({ onOpenSearch, onOpenAdminModal }
         </div>
 
         {/* Footer Bottom */}
-        <div className="mt-20 pt-8 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="mt-20 pt-8 pb-16 md:pb-0 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-6">
            <div className="flex flex-col md:flex-row items-center gap-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">
-              <span>© {new Date().getFullYear()} Pemerintah {villageProfile.villageName || 'Desa Pulau Betung'}</span>
+              <span>© {new Date().getFullYear()} Pemerintah {villageProfile.villageName || 'Desa'}</span>
               <span className="hidden md:block">|</span>
               <span>Hak Cipta Dilindungi</span>
            </div>
            
            <div className="flex items-center space-x-2">
-              <span className="text-[9px] font-bold text-slate-600 uppercase tracking-tighter">SISTEM INFORMASI DESA</span>
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(52,211,153,1)]"></div>
+              <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest">Portal Tata Kelola Digital Desa</span>
            </div>
         </div>
       </div>

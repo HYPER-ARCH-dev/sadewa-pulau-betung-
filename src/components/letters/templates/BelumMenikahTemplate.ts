@@ -16,18 +16,22 @@ export function buildBelumMenikahTemplate(
   const ctx = vCtx || DEFAULT_LETTER_VILLAGE_CONTEXT;
   const fName = sanitizeText(
     request.formData?.father_name || request.formData?.nama_ayah,
-    '-'
+    ''
   );
   const mName = sanitizeText(
     request.formData?.mother_name || request.formData?.nama_ibu,
-    '-'
+    ''
   );
 
   const extraFields: LetterExtraField[] = [
-    { label: 'Status Perkawinan', value: 'Belum Kawin / Belum Pernah Menikah (Lajang)' },
-    { label: 'Nama Ayah Kandung', value: fName },
-    { label: 'Nama Ibu Kandung', value: mName }
+    { label: 'Status Perkawinan', value: 'Belum Kawin / Belum Pernah Menikah (Lajang)' }
   ];
+  if (fName) {
+    extraFields.push({ label: 'Nama Ayah Kandung', value: fName });
+  }
+  if (mName) {
+    extraFields.push({ label: 'Nama Ibu Kandung', value: mName });
+  }
 
   return {
     title: 'SURAT KETERANGAN BELUM MENIKAH',

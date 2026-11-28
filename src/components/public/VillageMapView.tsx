@@ -265,6 +265,14 @@ export const VillageMapView: React.FC = () => {
     [safeFacilities, selectedCategory]
   );
 
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: safeFacilities.length };
+    safeFacilities.forEach((f) => {
+      counts[f.category] = (counts[f.category] || 0) + 1;
+    });
+    return counts;
+  }, [safeFacilities]);
+
   const viewport = useMemo(
     () =>
       resolveMapViewport({
@@ -809,6 +817,31 @@ export const VillageMapView: React.FC = () => {
     }
   };
 
+  const handleSelectCategory = (catKey: string) => {
+    setSelectedCategory(catKey);
+    const map = leafletMapRef.current;
+    if (!map || viewMode !== 'interactive') return;
+
+    if (catKey === 'all') {
+      handleRecenter();
+      return;
+    }
+
+    const categoryCoords = safeFacilities
+      .filter((f) => f.category === catKey)
+      .map((f) => normalizeCoordinatePair(f.coordinates))
+      .filter((pair): pair is [number, number] => Boolean(pair));
+
+    if (categoryCoords.length === 1) {
+      map.flyTo(categoryCoords[0], 16, { duration: 0.9 });
+    } else if (categoryCoords.length > 1) {
+      const bounds = L.latLngBounds(categoryCoords);
+      map.fitBounds(bounds, { padding: [48, 48], maxZoom: 16 });
+    } else {
+      handleRecenter();
+    }
+  };
+
   const villageDisplayName = villageProfile.villageName || 'Desa';
   const regionLabel = [villageProfile.district, villageProfile.regency].filter(Boolean).join(', ');
   const externalMapQuery = [villageProfile.villageName, villageProfile.district, villageProfile.regency]
@@ -867,19 +900,31 @@ export const VillageMapView: React.FC = () => {
 
       {/* Category Filter */}
       <div className="flex flex-wrap gap-1.5 pb-2">
-        {MAP_CATEGORIES.map((cat) => (
-          <button
-            key={cat.key}
-            onClick={() => setSelectedCategory(cat.key)}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-              selectedCategory === cat.key
-                ? 'bg-emerald-800 text-white shadow-sm'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-            }`}
-          >
-            {cat.label}
-          </button>
-        ))}
+        {MAP_CATEGORIES.map((cat) => {
+          const count = categoryCounts[cat.key] || 0;
+          return (
+            <button
+              key={cat.key}
+              onClick={() => handleSelectCategory(cat.key)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
+                selectedCategory === cat.key
+                  ? 'bg-emerald-800 text-white shadow-sm'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+              }`}
+            >
+              <span>{cat.label}</span>
+              <span
+                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md tabular-nums ${
+                  selectedCategory === cat.key
+                    ? 'bg-white/20 text-white'
+                    : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Main Map & Detail Panel */}
@@ -1116,34 +1161,34 @@ export const VillageMapView: React.FC = () => {
                     onClick={() => handleSelectFacility(facility)}
                     className={`p-4 rounded-2xl border text-left cursor-pointer transition-all ${
                       isSelected
-                        ? 'bg-emerald-50/80 border-emerald-500 ring-2 ring-emerald-500/20 shadow-sm'
-                        : 'bg-white border-slate-200 hover:border-slate-300 shadow-sm'
+                        ? 'bg-emerald-50/80 dark:bg-emerald-950/50 border-emerald-500 ring-2 ring-emerald-500/20 shadow-sm'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-sm'
                     }`}
                   >
                     <div className="flex items-start space-x-3">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 flex items-center justify-center shrink-0">
                         <MapPin className="w-5 h-5" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/70 px-2 py-0.5 rounded">
                             {facility.category.replace('_', ' ')}
                           </span>
                           <span
                             className={`text-[10px] font-bold px-2 py-0.5 rounded ${
                               facility.verificationStatus === 'TERVERIFIKASI'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-amber-100 text-amber-800'
+                                ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300'
+                                : 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
                             }`}
                           >
                             {getVerificationLabel(facility.verificationStatus)}
                           </span>
                         </div>
-                        <h4 className="text-sm font-bold text-slate-900 mt-1 leading-snug">{facility.name}</h4>
-                        <p className="text-xs text-slate-500 mt-1 line-clamp-2">{facility.description}</p>
+                        <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-1 leading-snug">{facility.name}</h4>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">{facility.description}</p>
                         <div className="text-[11px] text-slate-400 mt-2">{facility.address}</div>
                         {!hasCoords && (
-                          <div className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">
+                          <div className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded">
                             <Clock className="w-3 h-3" />
                             <span>Koordinat belum terkonfirmasi</span>
                           </div>
@@ -1157,8 +1202,8 @@ export const VillageMapView: React.FC = () => {
           )}
 
           {viewMode === 'interactive' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-              <span className="text-xs font-bold text-slate-700 block">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
                 Pilih Cepat Titik Lokasi ({filtered.length}):
               </span>
               <div className="flex flex-wrap gap-2">
@@ -1168,10 +1213,10 @@ export const VillageMapView: React.FC = () => {
                     <button
                       key={f.id}
                       onClick={() => handleSelectFacility(f)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all inline-flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                         activeFacility?.id === f.id
                           ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                       }`}
                     >
                       <span>{f.name}</span>
@@ -1180,7 +1225,7 @@ export const VillageMapView: React.FC = () => {
                           className={`text-[9px] px-1.5 py-0.5 rounded font-bold ${
                             activeFacility?.id === f.id
                               ? 'bg-white/20 text-white'
-                              : 'bg-amber-100 text-amber-800'
+                              : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                           }`}
                         >
                           Belum GPS
@@ -1195,7 +1240,7 @@ export const VillageMapView: React.FC = () => {
         </div>
 
         {/* Detail Panel */}
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-6 h-fit">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm flex flex-col justify-between space-y-6 h-fit">
           {activeFacility ? (
             (() => {
               const validPair = normalizeCoordinatePair(activeFacility.coordinates);
@@ -1236,27 +1281,27 @@ export const VillageMapView: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <h3 className="text-lg font-bold text-slate-900 mt-1.5 leading-snug">{activeFacility.name}</h3>
-                    <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">{activeFacility.description}</p>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-1.5 leading-snug">{activeFacility.name}</h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">{activeFacility.description}</p>
                   </div>
 
-                  <div className="space-y-2.5 pt-3 border-t border-slate-100 text-xs text-slate-600">
+                  <div className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
                     <div className="flex items-start space-x-2">
-                      <MapPin className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <MapPin className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                       <span>
                         <strong>Alamat:</strong> {activeFacility.address}
                       </span>
                     </div>
                     {activeFacility.contact && (
                       <div className="flex items-center space-x-2">
-                        <Phone className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <Phone className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                         <span>
                           <strong>Kontak:</strong> {activeFacility.contact}
                         </span>
                       </div>
                     )}
                     <div className="flex items-center space-x-2">
-                      <Compass className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <Compass className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span className="font-mono text-[11px]">
                         <strong>Titik Koordinat:</strong>{' '}
                         {validPair

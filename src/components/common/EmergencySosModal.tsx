@@ -28,15 +28,16 @@ export const EmergencySosModal: React.FC<EmergencySosModalProps> = ({ isOpen, on
 
   if (!isOpen) return null;
 
+  const villageName = villageProfile?.villageName || 'Desa';
   const contacts = [
     {
       id: 'kades-hotline',
       role: `Posko Siaga & Hotline Kades`,
-      name: `Pemerintah ${villageProfile.villageName || 'Desa Pulau Betung'}`,
+      name: `Pemerintah ${villageName}`,
       phone: villageProfile.whatsappCenter || villageProfile.phone || '0822-8199-0112',
       badge: '24 Jam',
-      badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-      icon: <PhoneCall className="w-5 h-5 text-emerald-600" />,
+      badgeColor: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700',
+      icon: <PhoneCall className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />,
       desc: 'Koordinasi tanggap darurat, musibah, dan keamanan umum desa.'
     },
     {
@@ -45,38 +46,38 @@ export const EmergencySosModal: React.FC<EmergencySosModalProps> = ({ isOpen, on
       name: 'Poskesdes / Bidan Desa Siaga',
       phone: '0812-7489-3321',
       badge: 'Gawat Darurat',
-      badgeColor: 'bg-rose-100 text-rose-800 border-rose-300',
-      icon: <HeartPulse className="w-5 h-5 text-rose-600" />,
-      desc: 'Layanan medis darurat, ibu bersalin, dan rujukan Puskesmas Pemayung.'
+      badgeColor: 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-700',
+      icon: <HeartPulse className="w-5 h-5 text-rose-600 dark:text-rose-400" />,
+      desc: 'Layanan medis darurat, ibu bersalin, dan rujukan Puskesmas.'
     },
     {
       id: 'bhabinkamtibmas',
-      role: 'Bhabinkamtibmas (Polsek Pemayung)',
-      name: 'Aipda Hendra Wijaya',
+      role: 'Bhabinkamtibmas (Polsek Setempat)',
+      name: 'Bhabinkamtibmas Desa',
       phone: '0852-6632-1190',
       badge: 'Kamtibmas',
-      badgeColor: 'bg-blue-100 text-blue-800 border-blue-300',
-      icon: <ShieldCheck className="w-5 h-5 text-blue-600" />,
+      badgeColor: 'bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border-blue-300 dark:border-blue-700',
+      icon: <ShieldCheck className="w-5 h-5 text-blue-600 dark:text-blue-400" />,
       desc: 'Keamanan, ketertiban masyarakat, dan penanganan tindak kriminalitas.'
     },
     {
       id: 'babinsa',
-      role: 'Babinsa (Koramil 0415-04/Pemayung)',
-      name: 'Serka M. Yusuf',
+      role: 'Babinsa (Koramil Kecamatan)',
+      name: 'Babinsa Pembina Desa',
       phone: '0813-6644-8822',
       badge: 'TNI Siaga',
-      badgeColor: 'bg-amber-100 text-amber-800 border-amber-300',
-      icon: <ShieldAlert className="w-5 h-5 text-amber-600" />,
+      badgeColor: 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700',
+      icon: <ShieldAlert className="w-5 h-5 text-amber-600 dark:text-amber-400" />,
       desc: 'Bantuan bencana alam, pencarian dan pertolongan warga.'
     },
     {
       id: 'damkar',
-      role: 'Pemadam Kebakaran (Damkar Batang Hari)',
-      name: 'Pos Wilayah Sektor Pemayung',
+      role: 'Pemadam Kebakaran (Damkar)',
+      name: 'Pos Wilayah Sektor Terdekat',
       phone: '0743-21113',
       badge: 'Kebakaran & Penyelamatan',
-      badgeColor: 'bg-orange-100 text-orange-800 border-orange-300',
-      icon: <Flame className="w-5 h-5 text-orange-600" />,
+      badgeColor: 'bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300 border-orange-300 dark:border-orange-700',
+      icon: <Flame className="w-5 h-5 text-orange-600 dark:text-orange-400" />,
       desc: 'Kebakaran pemukiman/lahan, evakuasi hewan liar berbahaya.'
     }
   ];
@@ -99,26 +100,26 @@ export const EmergencySosModal: React.FC<EmergencySosModalProps> = ({ isOpen, on
         <div className="bg-gradient-to-r from-rose-700 via-rose-600 to-red-800 p-5 sm:p-6 text-white relative">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center space-x-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md border border-white/30 flex items-center justify-center text-white shadow-inner animate-pulse">
+              <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md border border-white/30 flex items-center justify-center text-white shadow-inner">
                 <ShieldAlert className="w-7 h-7 text-amber-300" />
               </div>
               <div>
                 <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-rose-950/60 text-rose-200 text-[10px] font-extrabold uppercase tracking-widest border border-rose-400/30">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+                  <span className="w-2 h-2 rounded-full bg-amber-400" />
                   <span>Siaga Darurat 24 Jam</span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black tracking-tight text-white mt-1">
                   Kontak Cepat Tanggap Darurat
                 </h3>
                 <p className="text-xs text-rose-100/90 mt-0.5">
-                  Layanan terpadu Pemerintah {villageProfile.villageName || 'Desa'} & Instansi Terkait
+                  Layanan terpadu Pemerintah {villageName} & Instansi Terkait
                 </p>
               </div>
             </div>
 
             <button
               onClick={onClose}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors focus:outline-none"
+              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors focus:outline-none cursor-pointer"
               aria-label="Tutup"
             >
               <X className="w-5 h-5" />
@@ -130,11 +131,11 @@ export const EmergencySosModal: React.FC<EmergencySosModalProps> = ({ isOpen, on
         <div className="bg-rose-50/80 dark:bg-rose-950/30 px-5 py-2.5 border-b border-rose-100 dark:border-rose-900/40 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-900 dark:text-rose-200">
           <div className="flex items-center space-x-1.5 font-medium">
             <MapPin className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
-            <span>Wilayah: {villageProfile.villageName || 'Desa'}, {villageProfile.district || 'Pemayung'}</span>
+            <span>Wilayah: {villageName}, {villageProfile.district || 'Kecamatan'}</span>
           </div>
           <div className="flex items-center space-x-1.5 font-bold text-rose-700 dark:text-rose-300">
             <Clock className="w-3.5 h-3.5" />
-            <span>Aktifitas Posko: Standby</span>
+            <span>Aktivitas Posko: Standby</span>
           </div>
         </div>
 
@@ -207,7 +208,7 @@ export const EmergencySosModal: React.FC<EmergencySosModalProps> = ({ isOpen, on
 
                     {c.phone.startsWith('08') && (
                       <a
-                        href={`https://wa.me/${waNumber}?text=${encodeURIComponent(`Halo, saya warga Desa Pulau Betung membutuhkan bantuan darurat segera.`)}`}
+                        href={`https://wa.me/${waNumber}?text=${encodeURIComponent(`Halo, saya warga ${villageName} membutuhkan bantuan darurat segera.`)}`}
                         target="_blank"
                         rel="noreferrer"
                         className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors flex items-center space-x-1"

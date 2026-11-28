@@ -135,10 +135,14 @@ export const UmkmManager: React.FC = () => {
               <span className="absolute top-2.5 left-2.5 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded shadow-sm bg-white/95 text-slate-800">
                 {item.category}
               </span>
-              {item.isVerified && (
+              {item.isVerified ? (
                 <span className="absolute top-2.5 right-2.5 text-[10px] font-bold px-2 py-0.5 rounded shadow-sm bg-blue-600 text-white flex items-center space-x-1">
                   <CheckCircle2 className="w-3 h-3" />
                   <span>Terverifikasi</span>
+                </span>
+              ) : (
+                <span className="absolute top-2.5 right-2.5 text-[10px] font-bold px-2 py-0.5 rounded shadow-sm bg-amber-500 text-slate-950 flex items-center space-x-1">
+                  <span>Menunggu Verifikasi</span>
                 </span>
               )}
             </div>

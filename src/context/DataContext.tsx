@@ -547,6 +547,15 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
               } catch (gisErr) {
                 console.warn('Gagal memuat data WebGIS dari server:', gisErr);
               }
+
+              try {
+                const adminUmkmRes = await api.getAdminUmkm();
+                if (adminUmkmRes.success && Array.isArray(adminUmkmRes.data) && adminUmkmRes.data.length > 0) {
+                  setUmkm(adminUmkmRes.data);
+                }
+              } catch (umkmErr) {
+                console.warn('Admin UMKM sync notice:', umkmErr);
+              }
             }
 
             if (['super_admin', 'admin_desa', 'operator'].includes(me.role)) {

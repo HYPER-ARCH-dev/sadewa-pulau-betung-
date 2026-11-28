@@ -623,7 +623,7 @@ export const OfficialLetterPrintModal: React.FC<OfficialLetterPrintModalProps> =
     return (
       <div
         key={page.pageNumber || idx}
-        className="official-letter-page-item relative overflow-hidden p-8 sm:p-12 font-serif text-slate-900 leading-relaxed bg-white print:px-8 print:py-4 mb-8 print:mb-0 border border-slate-200 print:border-none shadow-sm print:shadow-none rounded-xl print:rounded-none flex flex-col justify-between"
+        className="official-letter-page-item official-letter-arial relative overflow-hidden p-8 sm:p-12 text-slate-900 leading-relaxed bg-white print:px-8 print:py-4 mb-8 print:mb-0 border border-slate-200 print:border-none shadow-sm print:shadow-none rounded-xl print:rounded-none flex flex-col justify-between"
         style={{
           pageBreakBefore: idx > 0 ? 'always' : 'auto',
           breakBefore: idx > 0 ? 'page' : 'auto',
@@ -779,6 +779,7 @@ export const OfficialLetterPrintModal: React.FC<OfficialLetterPrintModalProps> =
           }
           .official-letter-page-item,
           .official-letter-sheet {
+            font-family: Arial, Helvetica, sans-serif !important;
             min-height: ${paperSize === 'F4' ? '290mm' : paperSize === 'Legal' ? '320mm' : '260mm'} !important;
             display: flex !important;
             flex-direction: column !important;
@@ -915,7 +916,7 @@ export const OfficialLetterPrintModal: React.FC<OfficialLetterPrintModalProps> =
           ) : (
             /* Single-Page Standard Letter Rendering (14 services + kematian) */
             <div 
-              className="official-letter-sheet relative overflow-hidden p-8 sm:p-12 font-serif text-slate-900 leading-relaxed bg-white print:px-8 print:py-5 rounded-xl print:rounded-none border border-slate-200 print:border-none shadow-sm print:shadow-none flex flex-col justify-between"
+              className="official-letter-sheet official-letter-arial relative overflow-hidden p-8 sm:p-12 text-slate-900 leading-relaxed bg-white print:px-8 print:py-5 rounded-xl print:rounded-none border border-slate-200 print:border-none shadow-sm print:shadow-none flex flex-col justify-between"
               style={{
                 minHeight: paperSize === 'F4' ? '290mm' : paperSize === 'Legal' ? '320mm' : '260mm'
               }}

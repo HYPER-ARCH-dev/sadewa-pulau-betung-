@@ -63,14 +63,14 @@ export const ProfileView: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-10 space-y-12">
       {/* Header */}
-      <div className="border-b border-slate-200 pb-6">
-        <span className="text-xs font-bold text-emerald-700 tracking-wider uppercase">
+      <div className="border-b border-slate-200 dark:border-slate-800 pb-6">
+        <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 tracking-wider uppercase">
           Mengenal Desa
         </span>
-        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">
+        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-1">
           Profil & Sejarah {villageProfile.villageName || 'Desa'}
         </h1>
-        <p className="text-sm text-slate-600 mt-2 max-w-3xl leading-relaxed">
+        <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 max-w-3xl leading-relaxed">
           {villageProfile.villageName || 'Desa'} merupakan salah satu desa di wilayah administrasi {villageProfile.district || 'Kecamatan'}, {villageProfile.regency || 'Kabupaten'}, {villageProfile.province || 'Provinsi'}.
         </p>
       </div>
@@ -97,15 +97,15 @@ export const ProfileView: React.FC = () => {
           </blockquote>
         </div>
 
-        <div className="p-8 rounded-3xl bg-white border border-slate-200 shadow-sm space-y-4">
+        <div className="p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <div className="flex items-center space-x-2">
-            <Award className="w-5 h-5 text-emerald-700" />
-            <h2 className="text-xl font-bold text-slate-900">Misi Utama Pemerintah Desa</h2>
+            <Award className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Misi Utama Pemerintah Desa</h2>
           </div>
-          <ul className="space-y-3 text-xs sm:text-sm text-slate-600">
+          <ul className="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
             {missionList.map((m, idx) => (
               <li key={idx} className="flex items-start space-x-3">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <span className="leading-relaxed">{m}</span>
               </li>
             ))}
@@ -114,11 +114,11 @@ export const ProfileView: React.FC = () => {
       </section>
 
       {/* Sejarah Desa */}
-      <section className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-sm space-y-4">
-        <h2 className="text-xl font-bold text-slate-900 border-b border-slate-100 pb-3">
+      <section className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-10 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-3">
           Sejarah Singkat {villageProfile.villageName || 'Desa'}
         </h2>
-        <div className="prose prose-slate max-w-none text-xs sm:text-sm text-slate-600 leading-relaxed space-y-4">
+        <div className="prose prose-slate dark:prose-invert max-w-none text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed space-y-4">
           {villageProfile.history ? (
             <p className="whitespace-pre-line leading-relaxed">
               {villageProfile.history}
@@ -126,13 +126,10 @@ export const ProfileView: React.FC = () => {
           ) : (
             <>
               <p>
-                Nama <strong>Pulau Betung</strong> berakar dari kondisi geografis masa lampau di tepi Sungai Batang Hari. Di kawasan ini dahulunya terdapat sebuah daratan menjorok berbentuk tanjung atau pulau kecil di kelokan sungai yang banyak ditumbuhi rumpun bambu betung (<em>Dendrocalamus asper</em>), yaitu jenis bambu berukuran besar dan kokoh yang biasa digunakan oleh tetua desa untuk rakit penyeberangan serta tiang rumah panggung Melayu Jambi.
+                Sejarah {villageProfile.villageName || 'Desa'} berakar dari kearifan lokal masyarakat tepian sungai dan perkebunan rakyat yang tumbuh bersama tradisi gotong royong serta permusyawaratan adat.
               </p>
               <p>
-                Masyarakat awal Desa Pulau Betung sebagian besar menggantungkan hidup sebagai nelayan penangkap ikan air tawar di perairan Batang Hari dan petani padi sawah lebak. Seiring waktu dan masuknya peradaban perkebunan rakyat, masyarakat mulai mengembangkan perkebunan karet alam (para rubber) yang hingga kini menjadi salah satu mata pencaharian pokok keluarga.
-              </p>
-              <p>
-                Kini, di era transformasi modern, Desa Pulau Betung terus berbenah menjadi desa yang mandiri, menghubungkan tradisi kearifan lokal di tepian sungai dengan kemudahan teknologi informasi guna melayani warga secara adil dan terpercaya.
+                Kini, di era transformasi modern, {villageProfile.villageName || 'Desa'} terus berbenah menjadi desa yang mandiri, menghubungkan nilai kearifan lokal dengan kemudahan teknologi informasi guna melayani warga secara adil, transparan, dan terpercaya.
               </p>
             </>
           )}
@@ -141,117 +138,117 @@ export const ProfileView: React.FC = () => {
 
       {/* Kondisi Geografis & Demografi */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-4">
-          <div className="flex items-center space-x-2 text-emerald-800 font-bold text-base">
-            <Compass className="w-5 h-5 text-emerald-600" />
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div className="flex items-center space-x-2 text-emerald-800 dark:text-emerald-400 font-bold text-base">
+            <Compass className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             <h3>Batas Wilayah & Letak Geografis</h3>
           </div>
-          <div className="space-y-3 text-xs sm:text-sm text-slate-600">
-            <div className="flex justify-between py-2 border-b border-slate-100">
-              <span className="font-semibold text-slate-800">Sebelah Utara:</span>
-              <span>{villageProfile.borders?.north || 'Sungai Batang Hari / Desa Seberang'}</span>
+          <div className="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+            <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">Sebelah Utara:</span>
+              <span>{villageProfile.borders?.north || 'Belum ditetapkan'}</span>
             </div>
-            <div className="flex justify-between py-2 border-b border-slate-100">
-              <span className="font-semibold text-slate-800">Sebelah Selatan:</span>
-              <span>{villageProfile.borders?.south || 'Areal Perkebunan Rakyat / Hutan Desa'}</span>
+            <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">Sebelah Selatan:</span>
+              <span>{villageProfile.borders?.south || 'Belum ditetapkan'}</span>
             </div>
-            <div className="flex justify-between py-2 border-b border-slate-100">
-              <span className="font-semibold text-slate-800">Sebelah Timur:</span>
-              <span>{villageProfile.borders?.east || 'Desa Lubuk Ruso / Batas Pemayung'}</span>
+            <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">Sebelah Timur:</span>
+              <span>{villageProfile.borders?.east || 'Belum ditetapkan'}</span>
             </div>
-            <div className="flex justify-between py-2 border-b border-slate-100">
-              <span className="font-semibold text-slate-800">Sebelah Barat:</span>
-              <span>{villageProfile.borders?.west || 'Desa Selat, Kec. Pemayung'}</span>
+            <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">Sebelah Barat:</span>
+              <span>{villageProfile.borders?.west || 'Belum ditetapkan'}</span>
             </div>
             <div className="flex justify-between py-2">
-              <span className="font-semibold text-slate-800">Luas Wilayah Total:</span>
-              <span className="font-bold text-emerald-700">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">Luas Wilayah Total:</span>
+              <span className="font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                 ± {villageProfile.areaSqKm ? `${villageProfile.areaSqKm} Km²` : '1.420 Hektar'}
               </span>
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div className="flex items-center space-x-2 text-emerald-800 font-bold text-base">
-              <Users className="w-5 h-5 text-emerald-600" />
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center space-x-2 text-emerald-800 dark:text-emerald-400 font-bold text-base">
+              <Users className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               <h3>Data Demografi Kependudukan (Semester Berjalan)</h3>
             </div>
             {hasMasterData ? (
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full self-start sm:self-auto">
-                <Database className="w-3 h-3 text-emerald-600" />
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800 px-2.5 py-0.5 rounded-full self-start sm:self-auto">
+                <Database className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                 <span>Live Master Data</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full self-start sm:self-auto">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-full self-start sm:self-auto">
                 <span>Rekapitulasi Profil</span>
               </span>
             )}
           </div>
 
           <div className="grid grid-cols-2 gap-3 pt-1">
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-center">
-              <div className="text-xl font-extrabold text-slate-900">{totalPop.toLocaleString('id-ID')}</div>
-              <div className="text-[11px] text-slate-500 font-medium">Total Jiwa Penduduk</div>
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/60 text-center">
+              <div className="text-xl font-extrabold text-slate-900 dark:text-white tabular-nums">{totalPop.toLocaleString('id-ID')}</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Total Jiwa Penduduk</div>
             </div>
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-center">
-              <div className="text-xl font-extrabold text-slate-900">{totalFam.toLocaleString('id-ID')}</div>
-              <div className="text-[11px] text-slate-500 font-medium">Kepala Keluarga (KK)</div>
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/60 text-center">
+              <div className="text-xl font-extrabold text-slate-900 dark:text-white tabular-nums">{totalFam.toLocaleString('id-ID')}</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Kepala Keluarga (KK)</div>
             </div>
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-center">
-              <div className="text-xl font-extrabold text-emerald-700">{malePop.toLocaleString('id-ID')}</div>
-              <div className="text-[11px] text-slate-500 font-medium">Laki-Laki</div>
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/60 text-center">
+              <div className="text-xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">{malePop.toLocaleString('id-ID')}</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Laki-Laki</div>
             </div>
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-center">
-              <div className="text-xl font-extrabold text-emerald-700">{femalePop.toLocaleString('id-ID')}</div>
-              <div className="text-[11px] text-slate-500 font-medium">Perempuan</div>
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/60 text-center">
+              <div className="text-xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">{femalePop.toLocaleString('id-ID')}</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Perempuan</div>
             </div>
           </div>
-          <p className="text-[11px] text-slate-400 italic text-center">
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 italic text-center">
             {hasMasterData
-              ? `*Sumber: Sinkronisasi Pangkalan Data Master Kependudukan SADEWA 360 (${totalPop.toLocaleString('id-ID')} jiwa terdaftar).`
+              ? `*Sumber: Sinkronisasi Pangkalan Data Master Kependudukan (${totalPop.toLocaleString('id-ID')} jiwa terdaftar).`
               : `*Sumber: Rekapitulasi Data Buku Administrasi Penduduk Kantor ${villageProfile.villageName || 'Desa'}.`}
           </p>
         </div>
       </section>
 
       {/* Lembaga Kemasyarakatan Desa */}
-      <section className="bg-slate-50 rounded-3xl p-6 sm:p-10 border border-slate-200 space-y-6">
+      <section className="bg-slate-50 dark:bg-slate-900/60 rounded-3xl p-6 sm:p-10 border border-slate-200 dark:border-slate-800 space-y-6">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Lembaga Kemasyarakatan Desa (LKD)</h2>
-          <p className="text-xs text-slate-500">Mitra kerja pemerintah desa dalam pemberdayaan dan pelayanan warga</p>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">Lembaga Kemasyarakatan Desa (LKD)</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Mitra kerja pemerintah desa dalam pemberdayaan dan pelayanan warga</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
-            <span className="text-xs font-bold text-emerald-700">BPD</span>
-            <h4 className="font-bold text-sm text-slate-800">Badan Permusyawaratan Desa</h4>
-            <p className="text-xs text-slate-500 leading-relaxed">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">BPD</span>
+            <h4 className="font-bold text-sm text-slate-800 dark:text-slate-100">Badan Permusyawaratan Desa</h4>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               Lembaga permusyawaratan yang menampung dan menyalurkan aspirasi masyarakat serta mengawasi kinerja Pemdes.
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
-            <span className="text-xs font-bold text-emerald-700">LPM</span>
-            <h4 className="font-bold text-sm text-slate-800">Lembaga Pemberdayaan Masyarakat</h4>
-            <p className="text-xs text-slate-500 leading-relaxed">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">LPM</span>
+            <h4 className="font-bold text-sm text-slate-800 dark:text-slate-100">Lembaga Pemberdayaan Masyarakat</h4>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               Menggerakkan partisipasi dan swadaya gotong royong masyarakat dalam pembangunan lingkungan.
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
-            <span className="text-xs font-bold text-emerald-700">TP PKK</span>
-            <h4 className="font-bold text-sm text-slate-800">Pemberdayaan Kesejahteraan Keluarga</h4>
-            <p className="text-xs text-slate-500 leading-relaxed">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">TP PKK</span>
+            <h4 className="font-bold text-sm text-slate-800 dark:text-slate-100">Pemberdayaan Kesejahteraan Keluarga</h4>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               Membina kesehatan keluarga, ketahanan pangan pekarangan, posyandu, dan pencegahan stunting.
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
-            <span className="text-xs font-bold text-emerald-700">Karang Taruna</span>
-            <h4 className="font-bold text-sm text-slate-800">Pemuda Generasi Harapan</h4>
-            <p className="text-xs text-slate-500 leading-relaxed">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">Karang Taruna</span>
+            <h4 className="font-bold text-sm text-slate-800 dark:text-slate-100">Pemuda Generasi Harapan</h4>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               Wadah kreativitas, olahraga, kesenian, dan kepemimpinan generasi muda {villageProfile.villageName || 'Desa'}.
             </p>
           </div>

@@ -41,14 +41,19 @@ export const AttendanceSystem: React.FC<AttendanceSystemProps> = ({ onSuccess })
     if (authCode.length === 6) {
       const match = activeOfficials.find(off => {
         if (!off.birthDate) return false;
-        // Konversi format YYYY-MM-DD menjadi DDMMYY untuk pengecekan kode
-        const dateObj = new Date(off.birthDate);
+        const rawBirth = String(off.birthDate).trim();
+        const isoMatch = rawBirth.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (isoMatch) {
+          return `${isoMatch[3]}${isoMatch[2]}${isoMatch[1].slice(2)}` === authCode;
+        }
+        // Fallback jika format non-ISO
+        const dateObj = new Date(rawBirth);
         if (isNaN(dateObj.getTime())) return false;
-        
-        const dd = String(dateObj.getDate()).padStart(2, '0');
-        const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
-        const yy = String(dateObj.getFullYear()).substring(2);
-        
+
+        const dd = String(dateObj.getUTCDate()).padStart(2, '0');
+        const mm = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+        const yy = String(dateObj.getUTCFullYear()).substring(2);
+
         return `${dd}${mm}${yy}` === authCode;
       });
 
@@ -97,6 +102,7 @@ export const AttendanceSystem: React.FC<AttendanceSystemProps> = ({ onSuccess })
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           officialId: selectedOfficial.id,
+          pin: authCode,
           birthDate: selectedOfficial.birthDate,
           type,
           location,
@@ -133,6 +139,7 @@ export const AttendanceSystem: React.FC<AttendanceSystemProps> = ({ onSuccess })
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           officialId: selectedOfficial.id,
+          pin: authCode,
           birthDate: selectedOfficial.birthDate
         })
       });

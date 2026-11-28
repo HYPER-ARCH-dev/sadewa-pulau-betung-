@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
+import { api } from '../../services/api';
 import {
   FileText,
   Zap,
@@ -26,6 +27,8 @@ import {
   LayoutDashboard,
   Lock,
   Heart,
+  HeartPulse,
+  Baby,
   User,
   BadgeCheck,
   Send,
@@ -33,12 +36,14 @@ import {
   Megaphone,
   ThumbsUp,
   MessageCircle,
-  AlertTriangle
+  AlertTriangle,
+  QrCode
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { SadewaHouseLogo, SadewaFullLogo } from '../common/SadewaHouseLogo';
 import { PriorityBadge, ProjectStatusBadge } from '../common/StatusBadge';
 import { AnimatedProgressBar } from '../common/AnimatedProgressBar';
+import { AnimatedCounter } from '../common/AnimatedCounter';
 import { useResidents } from '../../hooks/useResidents';
 import { HomeApbdesSection } from '../transparency/HomeApbdesSection';
 import { DashboardStats } from './DashboardStats';
@@ -58,6 +63,7 @@ export const HomeView: React.FC = () => {
     potentials,
     umkm,
     serviceRequests,
+    complaints,
     villageProfile,
     officials,
     apbdesData,
@@ -72,6 +78,34 @@ export const HomeView: React.FC = () => {
   const [quickBansosQuery, setQuickBansosQuery] = useState('');
   const [trackingResult, setTrackingResult] = useState<any | null>(null);
   const [searched, setSearched] = useState(false);
+
+  const [posyanduStats, setPosyanduStats] = useState<{
+    total: number;
+    normalPct: number;
+    immunizationPct: number;
+  } | null>(null);
+  const [publicComplaintsFeed, setPublicComplaintsFeed] = useState<any[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api.getPublicPosyanduSummary().then((res) => {
+      if (!active || !res.success || !res.data?.stats) return;
+      setPosyanduStats({
+        total: Number(res.data.stats.total || 0),
+        normalPct: Number(res.data.stats.normalPct || 0),
+        immunizationPct: Number(res.data.stats.immunizationPct || 0)
+      });
+    }).catch(() => {});
+
+    api.getPublicComplaints().then((res) => {
+      if (!active || !res.success || !Array.isArray(res.data)) return;
+      setPublicComplaintsFeed(res.data);
+    }).catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Auto-Slide Hero Banner Carousel State:
   const [activeSlide, setActiveSlide] = useState(0);
@@ -290,6 +324,24 @@ export const HomeView: React.FC = () => {
   const totalIncomeRealized = apbdesData?.totalIncomeRealized ?? Math.round(totalIncome * 0.684);
   const realizationPercent = totalIncome > 0 ? ((totalIncomeRealized / totalIncome) * 100).toFixed(1) : '68.4';
 
+  const activeServicesCount = useMemo(
+    () => (services || []).filter((s) => s.isActive !== false).length,
+    [services]
+  );
+
+  const completedRequestsCount = useMemo(
+    () => (serviceRequests || []).filter((r) => r.status === 'selesai' || r.status === 'disetujui').length,
+    [serviceRequests]
+  );
+
+  const complaintSummary = useMemo(() => {
+    const source = publicComplaintsFeed && publicComplaintsFeed.length > 0 ? publicComplaintsFeed : (complaints || []);
+    const total = source.length;
+    const resolved = source.filter((c) => c.status === 'selesai' || c.status === 'ditindaklanjuti').length;
+    const pct = total > 0 ? Math.round((resolved / total) * 100) : 0;
+    return { total, resolved, pct };
+  }, [publicComplaintsFeed, complaints]);
+
   // Filter urgent announcements
   const urgentAnnouncement = announcements.find((a) => a.isActive && (a.priority === 'mendesak' || a.priority === 'penting'));
 
@@ -308,11 +360,11 @@ export const HomeView: React.FC = () => {
     <div className="space-y-10 sm:space-y-12 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto pt-4 sm:pt-6">
       {/* Urgent Announcement Banner if present */}
       {urgentAnnouncement && (
-        <div className="bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3.5 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs sm:text-sm shadow-sm transition-all duration-300 ease-in-out hover:-translate-y-1 hover:shadow-lg">
-          <div className="flex items-center space-x-2">
-            <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0" />
+        <div className="bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800/70 text-amber-900 dark:text-amber-100 px-4 py-3.5 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs sm:text-sm shadow-sm transition-all duration-300 ease-in-out hover:-translate-y-0.5 hover:shadow-lg">
+          <div className="flex items-center space-x-2.5">
+            <ShieldAlert className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
             <div className="font-medium">
-              <span className="font-bold uppercase tracking-wider bg-amber-200 text-amber-900 px-2 py-0.5 rounded text-[10px] mr-2">
+              <span className="font-bold uppercase tracking-wider bg-amber-200 dark:bg-amber-900/80 text-amber-900 dark:text-amber-200 px-2 py-0.5 rounded text-[10px] mr-2">
                 {urgentAnnouncement.priority === 'mendesak' ? 'PERINGATAN RESMI' : 'PENGUMUMAN PENTING'}
               </span>
               {urgentAnnouncement.title}
@@ -320,7 +372,7 @@ export const HomeView: React.FC = () => {
           </div>
           <button
             onClick={() => navigateTo('pengumuman')}
-            className="whitespace-nowrap px-3 py-1 rounded bg-amber-600 text-white font-bold text-xs hover:bg-amber-700 transition-colors uppercase tracking-wider"
+            className="whitespace-nowrap px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition-colors uppercase tracking-wider cursor-pointer"
           >
             Baca Rincian
           </button>
@@ -347,6 +399,7 @@ export const HomeView: React.FC = () => {
               <img
                 src={currentSlide.bgUrl || defaultHeroImgAsset}
                 alt={currentSlide.title}
+                referrerPolicy="no-referrer"
                 onError={(e) => {
                   if (e.currentTarget.src !== defaultHeroImgAsset) {
                     e.currentTarget.src = defaultHeroImgAsset;
@@ -398,22 +451,22 @@ export const HomeView: React.FC = () => {
                 className="space-y-5 lg:space-y-6"
               >
                 {/* Official Portal Pill */}
-                <div className={`inline-flex items-center space-x-2.5 px-4 py-1.5 rounded-full backdrop-blur-xl border text-[10px] sm:text-xs font-black uppercase tracking-[0.25em] ${currentSlide.badgeColor}`}>
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_rgba(52,211,153,1)]"></div>
+                <div className={`inline-flex items-center space-x-2.5 px-4 py-1.5 rounded-full backdrop-blur-xl border text-[10px] sm:text-xs font-black uppercase tracking-[0.22em] ${currentSlide.badgeColor}`}>
+                  <div className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]"></div>
                   <span>{currentSlide.badge}</span>
                 </div>
 
                 {/* Main Headline */}
                 <div className="space-y-3">
-                  <h1 className="text-3xl sm:text-5xl lg:text-7xl font-black text-white tracking-tight leading-[1.05] drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]">
+                  <h1 className="font-serif text-3xl sm:text-5xl lg:text-7xl font-bold text-white tracking-tight leading-[1.06] text-balance drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]">
                     {currentSlide.title}
-                    <span className="block mt-2 text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight bg-gradient-to-r from-emerald-300 via-teal-200 to-amber-300 bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                    <span className="font-sans block mt-2 text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-300 via-teal-200 to-amber-300 bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
                       {currentSlide.subtitle}
                     </span>
                   </h1>
                   
                   {/* Description Text Clean & Direct - No Dark Container Box */}
-                  <p className="text-sm sm:text-base lg:text-lg text-slate-100 font-bold leading-relaxed max-w-2xl drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] line-clamp-3 sm:line-clamp-none">
+                  <p className="text-sm sm:text-base lg:text-lg text-slate-100 font-medium leading-relaxed max-w-2xl drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] line-clamp-3 sm:line-clamp-none">
                     {currentSlide.description}
                   </p>
                 </div>
@@ -432,7 +485,7 @@ export const HomeView: React.FC = () => {
                           value={quickTrackingCode} 
                           onChange={(e) => setQuickTrackingCode(e.target.value)} 
                           placeholder="Lacak Surat: Ketik Kode Resi / NIK..." 
-                          className="w-full bg-transparent text-white placeholder:text-slate-300 text-xs sm:text-sm font-medium focus:outline-none px-1 font-mono"
+                          className="glass-input w-full bg-transparent text-white placeholder:text-slate-300 text-xs sm:text-sm font-medium focus:outline-none px-1 font-mono"
                         />
                         <button 
                           type="submit" 
@@ -443,7 +496,7 @@ export const HomeView: React.FC = () => {
                         </button>
                       </form>
 
-                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                      <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
                         <button
                           onClick={() => navigateTo('layanan')}
                           className="px-6 py-3.5 rounded-xl sm:rounded-2xl bg-white text-slate-950 font-black text-xs shadow-[0_10px_30px_rgba(255,255,255,0.25)] hover:bg-slate-100 transition-all flex items-center justify-center gap-2 active:scale-95 group/btn cursor-pointer"
@@ -457,6 +510,14 @@ export const HomeView: React.FC = () => {
                         >
                           <Coins className="w-4 h-4 text-amber-300" />
                           <span>CEK BANSOS WARGA</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => window.dispatchEvent(new CustomEvent('sadewa:open-qr-verify'))}
+                          className="px-5 py-3.5 rounded-xl sm:rounded-2xl bg-slate-950/60 hover:bg-slate-900/90 text-emerald-200 font-bold text-xs backdrop-blur-md border border-white/25 hover:border-emerald-400/60 transition-all flex items-center justify-center gap-2 active:scale-95 cursor-pointer"
+                        >
+                          <QrCode className="w-4 h-4 text-emerald-400" />
+                          <span>CEK KEASLIAN QR</span>
                         </button>
                       </div>
                     </>
@@ -572,35 +633,114 @@ export const HomeView: React.FC = () => {
         </section>
       )}
 
+      {/* Live Civic Telemetry Strip */}
+      <section aria-label="Ringkasan Data Langsung Desa" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <button
+          type="button"
+          onClick={() => navigateTo('layanan')}
+          className="text-left p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs hover:border-emerald-400 dark:hover:border-emerald-600 hover:-translate-y-0.5 transition-all cursor-pointer group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Layanan Surat Aktif
+            </span>
+            <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform" />
+          </div>
+          <div className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums">
+            <AnimatedCounter value={activeServicesCount} suffix="+" />
+          </div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            {completedRequestsCount > 0 ? `${completedRequestsCount} surat terbit` : 'Mandiri & QR Resmi'}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigateTo('transparansi')}
+          className="text-left p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs hover:border-blue-400 dark:hover:border-blue-600 hover:-translate-y-0.5 transition-all cursor-pointer group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Realisasi APBDes
+            </span>
+            <BarChart3 className="w-4 h-4 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform" />
+          </div>
+          <div className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums">
+            <AnimatedCounter value={Number(realizationPercent)} decimals={1} suffix="%" />
+          </div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            Transparansi Kas Desa
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigateTo('umkm')}
+          className="text-left p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs hover:border-amber-400 dark:hover:border-amber-600 hover:-translate-y-0.5 transition-all cursor-pointer group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              UMKM &amp; Potensi
+            </span>
+            <ShoppingBag className="w-4 h-4 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform" />
+          </div>
+          <div className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums">
+            <AnimatedCounter value={(umkm?.length || 0) + (potentials?.length || 0)} />
+          </div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            Unit Usaha &amp; Komoditas
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigateTo('pembangunan')}
+          className="text-left p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs hover:border-teal-400 dark:hover:border-teal-600 hover:-translate-y-0.5 transition-all cursor-pointer group"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Proyek Pembangunan
+            </span>
+            <Building2 className="w-4 h-4 text-teal-600 dark:text-teal-400 group-hover:scale-110 transition-transform" />
+          </div>
+          <div className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums">
+            <AnimatedCounter value={developmentProjects?.length || 0} />
+          </div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            Dipantau &amp; Diaudit Warga
+          </div>
+        </button>
+      </section>
+
       {/* Tracking Result View if active */}
       {searched && (
-        <div className="p-4 rounded-xl border transition-all duration-300 ease-in-out text-xs bg-white shadow-sm hover:-translate-y-1 hover:shadow-lg">
+        <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 transition-all duration-300 ease-in-out text-xs bg-white dark:bg-slate-900 shadow-sm hover:-translate-y-1 hover:shadow-lg">
           {trackingResult === 'NOT_FOUND' ? (
-            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-medium">
+            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 font-medium">
               Kode pengajuan <span className="font-mono font-bold">{quickTrackingCode}</span> tidak ditemukan dalam pangkalan data. Harap periksa kembali nomor resi permohonan Anda.
             </div>
           ) : (
-            <div className="p-4 rounded-lg bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+            <div className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-emerald-950 text-sm">{trackingResult.serviceName}</span>
-                <span className="px-2.5 py-0.5 rounded-full font-bold uppercase text-[10px] bg-emerald-200 text-emerald-900">
+                <span className="font-bold text-emerald-950 dark:text-emerald-100 text-sm">{trackingResult.serviceName}</span>
+                <span className="px-2.5 py-0.5 rounded-full font-bold uppercase text-[10px] bg-emerald-200 dark:bg-emerald-800 text-emerald-900 dark:text-emerald-100">
                   {trackingResult.status}
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-slate-700 text-xs">
-                <div>Pemohon: <span className="font-semibold text-slate-900">{trackingResult.citizenName}</span></div>
-                <div>Wilayah: <span className="font-semibold text-slate-900">{trackingResult.addressDusun}</span></div>
-                <div>Tanggal: <span className="font-semibold text-slate-900">{trackingResult.requestDate}</span></div>
-                <div>Resi: <span className="font-mono font-bold text-emerald-800">{trackingResult.trackingCode}</span></div>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-slate-700 dark:text-slate-300 text-xs">
+                <div>Pemohon: <span className="font-semibold text-slate-900 dark:text-white">{trackingResult.citizenName}</span></div>
+                <div>Wilayah: <span className="font-semibold text-slate-900 dark:text-white">{trackingResult.addressDusun}</span></div>
+                <div>Tanggal: <span className="font-semibold text-slate-900 dark:text-white">{trackingResult.requestDate}</span></div>
+                <div>Resi: <span className="font-mono font-bold text-emerald-800 dark:text-emerald-300">{trackingResult.trackingCode}</span></div>
               </div>
               {trackingResult.staffNotes && (
-                <div className="pt-2 border-t border-emerald-200 text-emerald-900 text-xs">
+                <div className="pt-2 border-t border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs">
                   <span className="font-semibold">Catatan Petugas:</span> {trackingResult.staffNotes}
                 </div>
               )}
               <button
                 onClick={() => navigateTo('layanan', { trackingCode: trackingResult.trackingCode })}
-                className="text-emerald-800 font-bold underline flex items-center space-x-1 pt-1"
+                className="text-emerald-800 dark:text-emerald-300 font-bold underline flex items-center space-x-1 pt-1 cursor-pointer"
               >
                 <span>Buka Rincian Lengkap Permohonan</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -614,20 +754,20 @@ export const HomeView: React.FC = () => {
       {/* TIER 1: PUSAT LAYANAN & PERLINDUNGAN WARGA (BENTO GRID REVAMP)           */}
       {/* ========================================================================= */}
       <motion.section 
-        initial={{ opacity: 0, y: 70, scale: 0.97 }}
+        initial={{ opacity: 0, y: 40, scale: 0.98 }}
         whileInView={{ opacity: 1, y: 0, scale: 1 }}
-        viewport={{ once: false, amount: 0.15 }}
-        transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-        className="space-y-8 pt-8"
+        viewport={{ once: true, amount: 0.12 }}
+        transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+        className="space-y-8 pt-4"
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-widest border border-emerald-500/20">
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[10px] font-black uppercase tracking-widest border border-emerald-500/20">
+              <ShieldCheck className="w-3.5 h-3.5" />
               Layanan Warga Terpadu
             </div>
-            <h2 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-none">
-              Pusat Layanan <span className="text-emerald-600">Digital</span>
+            <h2 className="font-serif text-3xl sm:text-5xl font-bold text-slate-900 dark:text-white tracking-tight leading-none text-balance">
+              Pusat Layanan <span className="text-emerald-600 dark:text-emerald-400 italic">Digital</span>
             </h2>
             <p className="text-sm sm:text-lg text-slate-500 dark:text-slate-400 font-medium max-w-2xl">
               Akses cepat layanan administrasi surat, pengecekan bantuan sosial, dan kesehatan balita dalam satu portal resmi.
@@ -647,11 +787,11 @@ export const HomeView: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 h-auto lg:h-[600px]">
           {/* Card 1: Layanan Surat Mandiri (Featured Large Card) */}
           <motion.div 
-            initial={{ opacity: 0, y: 60, scale: 0.95 }}
+            initial={{ opacity: 0, y: 40, scale: 0.96 }}
             whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: false, amount: 0.2 }}
-            transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            whileHover={{ y: -10, scale: 1.015 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+            whileHover={{ y: -8, scale: 1.01 }}
             onClick={() => navigateTo('layanan')}
             className="md:col-span-8 lg:col-span-7 bg-white dark:bg-slate-900 p-8 rounded-[2.5rem] border border-slate-200/60 dark:border-slate-800/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-none hover:shadow-[0_20px_50px_rgba(52,211,153,0.2)] transition-all cursor-pointer group relative overflow-hidden flex flex-col justify-between"
           >
@@ -663,38 +803,42 @@ export const HomeView: React.FC = () => {
               <div className="w-14 h-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center mb-6 shadow-xl shadow-emerald-600/30 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-500">
                 <FileText className="w-7 h-7" />
               </div>
-              <div className="inline-flex items-center px-3.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[10px] font-black uppercase tracking-widest border border-emerald-100 dark:border-emerald-800">
-                15+ Naskah Dinas Digital
+              <div className="inline-flex items-center px-3.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 text-[10px] font-black uppercase tracking-widest border border-emerald-100 dark:border-emerald-800 tabular-nums">
+                {activeServicesCount} Jenis Naskah Dinas Digital
               </div>
-              <h3 className="text-2xl sm:text-4xl font-black text-slate-900 dark:text-white mt-4 tracking-tighter">
-                E-Administrasi & <br/>Surat Mandiri
+              <h3 className="font-serif text-2xl sm:text-4xl font-bold text-slate-900 dark:text-white mt-4 tracking-tight text-balance">
+                E-Administrasi &amp; <br/>Surat Mandiri
               </h3>
               <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-4 leading-relaxed max-w-md">
                 Ajukan surat keterangan usaha, domisili, atau kelahiran secara mandiri. Unduh naskah digital ber-QR Code resmi yang terverifikasi.
               </p>
             </div>
             
-            <div className="relative z-10 mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-black text-emerald-600 uppercase tracking-[0.2em]">
+            <div className="relative z-10 mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-[0.16em]">
               <span className="flex items-center gap-2 group-hover:translate-x-1 transition-transform">
                 Buka Layanan Surat <ChevronRight className="w-4 h-4" />
               </span>
-              <div className="flex -space-x-2">
-                {[1, 2, 3].map(i => (
-                  <div key={i} className="w-8 h-8 rounded-full border-2 border-white dark:border-slate-900 bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-[10px] font-bold text-slate-400 shadow-sm">
-                    {i}
-                  </div>
-                ))}
-              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  window.dispatchEvent(new CustomEvent('sadewa:open-qr-verify'));
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900 transition-colors cursor-pointer"
+              >
+                <QrCode className="w-3.5 h-3.5" />
+                <span>Cek QR Surat</span>
+              </button>
             </div>
           </motion.div>
 
           {/* Card 2: Cek Bansos & KPM (Tall Card - Refined Emerald Slate Gradient) */}
           <motion.div 
-            initial={{ opacity: 0, y: 60, scale: 0.95 }}
+            initial={{ opacity: 0, y: 40, scale: 0.96 }}
             whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: false, amount: 0.2 }}
-            transition={{ duration: 0.7, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            whileHover={{ y: -10, scale: 1.015 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.65, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+            whileHover={{ y: -8, scale: 1.01 }}
             className="md:col-span-4 lg:col-span-5 bg-gradient-to-br from-slate-900 via-emerald-950/90 to-slate-950 p-8 rounded-[2.5rem] shadow-2xl hover:shadow-emerald-500/30 transition-all group relative overflow-hidden flex flex-col justify-between border border-emerald-500/30"
           >
             <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
@@ -703,7 +847,7 @@ export const HomeView: React.FC = () => {
               <div className="w-14 h-14 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center mb-6 shadow-xl shadow-amber-500/20 group-hover:rotate-12 transition-transform duration-500">
                 <Coins className="w-7 h-7" />
               </div>
-              <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tighter">
+              <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white tracking-tight text-balance">
                 Transparansi <br/>Bantuan Sosial
               </h3>
               <p className="text-sm text-slate-300 mt-4 leading-relaxed">
@@ -721,7 +865,7 @@ export const HomeView: React.FC = () => {
               >
                 <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-emerald-300">
                   <span>Pencarian Bansos Berbasis NIK</span>
-                  <div className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></div>
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                 </div>
                 <div className="relative">
                   <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
@@ -730,7 +874,7 @@ export const HomeView: React.FC = () => {
                     value={quickBansosQuery}
                     onChange={(e) => setQuickBansosQuery(e.target.value)}
                     placeholder="Ketik NIK atau Nomor KK..."
-                    className="w-full bg-slate-900/90 rounded-xl border border-slate-700/80 focus:border-emerald-400 pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 font-mono focus:outline-none transition-colors"
+                    className="glass-input w-full bg-slate-900/90 rounded-xl border border-slate-700/80 focus:border-emerald-400 pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-400 font-mono focus:outline-none transition-colors"
                   />
                 </div>
                 <button 
@@ -746,11 +890,11 @@ export const HomeView: React.FC = () => {
 
           {/* Card 3: ePosyandu (Small Card) */}
           <motion.div 
-            initial={{ opacity: 0, y: 60, scale: 0.95 }}
+            initial={{ opacity: 0, y: 40, scale: 0.96 }}
             whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: false, amount: 0.2 }}
-            transition={{ duration: 0.7, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            whileHover={{ y: -10 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.65, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            whileHover={{ y: -8 }}
             onClick={() => navigateTo('posyandu')}
             className="md:col-span-6 lg:col-span-6 bg-rose-50 dark:bg-rose-950/20 p-8 rounded-[2.5rem] border border-rose-100 dark:border-rose-900/30 shadow-sm hover:shadow-rose-500/20 transition-all cursor-pointer group relative overflow-hidden flex flex-col justify-between"
           >
@@ -761,18 +905,27 @@ export const HomeView: React.FC = () => {
               <div className="w-12 h-12 rounded-xl bg-rose-500 text-white flex items-center justify-center mb-6 shadow-lg shadow-rose-500/20">
                 <Heart className="w-6 h-6 fill-current" />
               </div>
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tighter">
-                ePosyandu & KIA Digital
+              <h3 className="font-serif text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                ePosyandu &amp; KIA Digital
               </h3>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2 leading-relaxed max-w-xs">
                 Pantau grafik pertumbuhan anak (KMS Digital), jadwal imunisasi, dan nutrisi balita.
               </p>
             </div>
-            <div className="relative z-10 mt-6 flex items-center justify-between">
-              <div className="flex -space-x-1.5">
-                {[1, 2, 3, 4].map(i => (
-                  <div key={i} className="w-7 h-7 rounded-full border-2 border-rose-50 dark:border-slate-900 bg-rose-200 dark:bg-rose-800" />
-                ))}
+            <div className="relative z-10 mt-6 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-rose-200/60 dark:border-rose-900/40">
+              <div className="flex items-center gap-2 text-[11px] font-bold text-rose-700 dark:text-rose-300 tabular-nums">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/80 dark:bg-rose-950/70 border border-rose-200/70 dark:border-rose-800/60">
+                  <Baby className="w-3.5 h-3.5" />
+                  {posyanduStats && posyanduStats.total > 0
+                    ? `${posyanduStats.total} Balita Terdata`
+                    : 'Pemantauan Balita'}
+                </span>
+                {posyanduStats && posyanduStats.total > 0 && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100/80 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
+                    <HeartPulse className="w-3.5 h-3.5" />
+                    {posyanduStats.normalPct}% Gizi Normal
+                  </span>
+                )}
               </div>
               <span className="text-[10px] font-black text-rose-600 dark:text-rose-400 uppercase tracking-widest flex items-center gap-1">
                 KMS Digital <ArrowRight className="w-3 h-3" />
@@ -785,7 +938,7 @@ export const HomeView: React.FC = () => {
             initial={{ opacity: 0, y: 35 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.35, ease: "easeOut" }}
+            transition={{ duration: 0.6, delay: 0.25, ease: "easeOut" }}
             whileHover={{ y: -8 }}
             onClick={() => navigateTo('pengaduan')}
             className="md:col-span-6 lg:col-span-6 bg-indigo-50 dark:bg-indigo-950/20 p-8 rounded-[2.5rem] border border-indigo-100 dark:border-indigo-900/30 shadow-sm hover:shadow-indigo-500/10 transition-all cursor-pointer group relative overflow-hidden flex flex-col justify-between"
@@ -797,8 +950,8 @@ export const HomeView: React.FC = () => {
               <div className="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center mb-6 shadow-lg shadow-indigo-600/20">
                 <Megaphone className="w-6 h-6" />
               </div>
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tighter">
-                Aspirasi & Lapor Warga
+              <h3 className="font-serif text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                Aspirasi &amp; Lapor Warga
               </h3>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2 leading-relaxed max-w-xs">
                 Saluran resmi penyampaian usulan, keluhan sarana publik, dan apresiasi kinerja desa.
@@ -806,12 +959,16 @@ export const HomeView: React.FC = () => {
             </div>
             <div className="relative z-10 mt-6">
                <AnimatedProgressBar
-                 value={67}
+                 value={complaintSummary.total > 0 ? complaintSummary.pct : 100}
                  trackClassName="h-1.5 w-full bg-indigo-100 dark:bg-indigo-900/40 rounded-full overflow-hidden"
                  barClassName="h-full bg-indigo-500 rounded-full"
                />
-               <div className="flex justify-between items-center mt-2 text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">
-                 <span>Respons Penanganan Cepat</span>
+               <div className="flex justify-between items-center mt-2 text-[10px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest tabular-nums">
+                 <span>
+                   {complaintSummary.total > 0
+                     ? `${complaintSummary.resolved}/${complaintSummary.total} Aduan Ditindaklanjuti (${complaintSummary.pct}%)`
+                     : 'Saluran Aspirasi Terbuka'}
+                 </span>
                  <span className="flex items-center gap-1">Kirim Laporan <ArrowRight className="w-3 h-3" /></span>
                </div>
             </div>
@@ -862,8 +1019,8 @@ export const HomeView: React.FC = () => {
               <Newspaper className="w-3.5 h-3.5" />
               Warta Terkini
             </div>
-            <h2 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-none">
-              Dinamika <span className="text-blue-600">&</span> Kabar Desa
+            <h2 className="font-serif text-3xl sm:text-5xl font-bold text-slate-900 dark:text-white tracking-tight leading-none text-balance">
+              Dinamika <span className="text-blue-600 dark:text-blue-400">&amp;</span> Kabar Desa
             </h2>
           </div>
           
@@ -879,7 +1036,14 @@ export const HomeView: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Kolom Kiri: Berita Terkini (2 per baris) */}
           <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-            {news.slice(0, 4).map((item) => (
+            {news.length === 0 ? (
+              <div className="md:col-span-2 p-10 rounded-[2rem] bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 text-center space-y-2">
+                <Newspaper className="w-8 h-8 text-slate-400 mx-auto" />
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Belum Ada Berita Desa Terbit</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Warta kegiatan pemerintah desa terbaru akan segera ditampilkan di sini.</p>
+              </div>
+            ) : (
+              news.slice(0, 4).map((item) => (
               <motion.div
                 key={item.id}
                 initial={{ opacity: 0, y: 25 }}
@@ -894,6 +1058,7 @@ export const HomeView: React.FC = () => {
                    <img
                     src={item.coverImage?.trim() ? item.coverImage : defaultHeroImgAsset}
                     alt={item.title}
+                    referrerPolicy="no-referrer"
                     onError={(e) => {
                       if (e.currentTarget.src !== defaultHeroImgAsset) {
                         e.currentTarget.src = defaultHeroImgAsset;
@@ -914,7 +1079,7 @@ export const HomeView: React.FC = () => {
                       <Calendar className="w-3 h-3" />
                       <span>{item.publishedAt}</span>
                     </div>
-                    <h4 className="text-xl font-black text-slate-900 dark:text-white leading-tight group-hover:text-blue-600 transition-colors line-clamp-2">
+                    <h4 className="font-serif text-xl font-bold text-slate-900 dark:text-white leading-snug group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2">
                       {item.title}
                     </h4>
                     <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
@@ -932,7 +1097,8 @@ export const HomeView: React.FC = () => {
                   </div>
                 </div>
               </motion.div>
-            ))}
+              ))
+            )}
           </div>
 
           {/* Kolom Kanan: Pengumuman & Agenda (Stacked) */}
@@ -947,20 +1113,24 @@ export const HomeView: React.FC = () => {
                    <h3 className="text-lg font-black tracking-tight uppercase">Infrastruktur</h3>
                    <span className="px-2 py-0.5 rounded-md bg-white/10 text-emerald-400 text-[8px] font-black uppercase tracking-widest border border-emerald-400/20">PROGRES FISIK</span>
                 </div>
-                {developmentProjects.slice(0, 1).map(p => (
-                  <div key={p.id} className="space-y-3">
-                    <p className="text-xs text-slate-400 font-medium line-clamp-2">{p.title}</p>
-                    <AnimatedProgressBar
-                      value={p.progressPercent}
-                      trackClassName="h-1.5 w-full bg-white/10 rounded-full overflow-hidden"
-                      barClassName="h-full bg-emerald-500 rounded-full"
-                    />
-                    <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-emerald-500">
-                      <span>{p.progressPercent}% Selesai</span>
-                      <button onClick={() => navigateTo('pembangunan')} className="hover:underline cursor-pointer">Rincian Proyek →</button>
+                {developmentProjects.length === 0 ? (
+                  <p className="text-xs text-slate-400">Belum ada data proyek pembangunan aktif untuk tahun anggaran ini.</p>
+                ) : (
+                  developmentProjects.slice(0, 1).map(p => (
+                    <div key={p.id} className="space-y-3">
+                      <p className="text-xs text-slate-300 font-medium line-clamp-2">{p.title}</p>
+                      <AnimatedProgressBar
+                        value={p.progressPercent}
+                        trackClassName="h-1.5 w-full bg-white/10 rounded-full overflow-hidden"
+                        barClassName="h-full bg-emerald-500 rounded-full"
+                      />
+                      <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-emerald-400 tabular-nums">
+                        <span>{p.progressPercent}% Selesai</span>
+                        <button onClick={() => navigateTo('pembangunan')} className="hover:underline cursor-pointer">Rincian Proyek →</button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
 
@@ -971,24 +1141,28 @@ export const HomeView: React.FC = () => {
                     <Bell className="w-4 h-4 text-amber-500" />
                     <span className="text-xs font-black uppercase tracking-widest text-slate-900 dark:text-white">Pengumuman</span>
                  </div>
-                 <button onClick={() => navigateTo('pengumuman')} className="text-[10px] font-black text-slate-400 hover:text-slate-600 uppercase cursor-pointer">Arsip</button>
+                 <button onClick={() => navigateTo('pengumuman')} className="text-[10px] font-black text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 uppercase cursor-pointer">Arsip</button>
               </div>
               <div className="space-y-4">
-                {announcements.slice(0, 3).map(item => (
-                  <div 
-                    key={item.id} 
-                    onClick={() => navigateTo('pengumuman')}
-                    className="flex gap-4 group/item cursor-pointer"
-                  >
-                    <div className="w-12 h-12 rounded-2xl bg-slate-50 dark:bg-slate-800 flex-shrink-0 flex items-center justify-center text-slate-400 group-hover/item:bg-amber-500 group-hover/item:text-slate-950 transition-colors">
-                      <Zap className="w-5 h-5" />
+                {announcements.length === 0 ? (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">Belum ada pengumuman aktif saat ini.</p>
+                ) : (
+                  announcements.slice(0, 3).map(item => (
+                    <div 
+                      key={item.id} 
+                      onClick={() => navigateTo('pengumuman')}
+                      className="flex gap-4 group/item cursor-pointer"
+                    >
+                      <div className="w-12 h-12 rounded-2xl bg-slate-50 dark:bg-slate-800 flex-shrink-0 flex items-center justify-center text-slate-400 group-hover/item:bg-amber-500 group-hover/item:text-slate-950 transition-colors">
+                        <Zap className="w-5 h-5" />
+                      </div>
+                      <div className="space-y-1">
+                        <h5 className="text-xs font-black text-slate-900 dark:text-white group-hover/item:text-amber-600 dark:group-hover/item:text-amber-400 transition-colors line-clamp-2">{item.title}</h5>
+                        <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{item.publishedAt}</span>
+                      </div>
                     </div>
-                    <div className="space-y-1">
-                      <h5 className="text-xs font-black text-slate-900 dark:text-white group-hover/item:text-amber-600 transition-colors line-clamp-2">{item.title}</h5>
-                      <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{item.publishedAt}</span>
-                    </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </div>
 
@@ -1031,8 +1205,8 @@ export const HomeView: React.FC = () => {
               <ShoppingBag className="w-3.5 h-3.5" />
               Ekonomi Desa
             </div>
-            <h2 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-none">
-              Potensi <span className="text-amber-600">&</span> Ekonomi Lokal
+            <h2 className="font-serif text-3xl sm:text-5xl font-bold text-slate-900 dark:text-white tracking-tight leading-none text-balance">
+              Potensi <span className="text-amber-600 dark:text-amber-400">&amp;</span> Ekonomi Lokal
             </h2>
           </div>
           
@@ -1046,7 +1220,14 @@ export const HomeView: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {potentials.slice(0, 4).map((pot, idx) => (
+          {potentials.length === 0 ? (
+            <div className="sm:col-span-2 lg:col-span-4 p-10 rounded-[2rem] bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 text-center space-y-2">
+              <ShoppingBag className="w-8 h-8 text-slate-400 mx-auto" />
+              <p className="text-sm font-bold text-slate-700 dark:text-slate-200">Katalog Potensi Sedang Disiapkan</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Komoditas unggulan, wisata, dan produk UMKM warga akan segera tampil di sini.</p>
+            </div>
+          ) : (
+            potentials.slice(0, 4).map((pot, idx) => (
             <motion.div
               key={pot.id}
               initial={{ opacity: 0, y: 25 }}
@@ -1061,6 +1242,7 @@ export const HomeView: React.FC = () => {
                 <img
                   src={pot.imageUrl?.trim() || defaultHeroImgAsset}
                   alt={pot.name}
+                  referrerPolicy="no-referrer"
                   onError={(e) => {
                     if (e.currentTarget.src !== defaultHeroImgAsset) {
                       e.currentTarget.src = defaultHeroImgAsset;
@@ -1071,21 +1253,22 @@ export const HomeView: React.FC = () => {
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 to-transparent" />
                 <div className="absolute bottom-4 left-4 right-4 flex justify-between items-end">
                    <span className="text-[10px] font-black text-white/80 uppercase tracking-widest bg-white/10 backdrop-blur-md px-2 py-0.5 rounded border border-white/20">{pot.category || 'Potensi'}</span>
-                   <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest">{pot.highlightStat}</span>
+                   <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest tabular-nums">{pot.highlightStat}</span>
                 </div>
               </div>
               <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
                 <div>
-                   <h4 className="font-black text-slate-900 dark:text-white text-lg tracking-tight group-hover:text-amber-600 transition-colors line-clamp-1">{pot.name}</h4>
+                   <h4 className="font-serif font-bold text-slate-900 dark:text-white text-lg tracking-tight group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors line-clamp-1">{pot.name}</h4>
                    <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-1 leading-relaxed">{pot.description}</p>
                 </div>
-                <div className="pt-3 flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-amber-600">
+                <div className="pt-3 flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">
                    <span>Lihat Potensi</span>
                    <ChevronRight className="w-4 h-4" />
                 </div>
               </div>
             </motion.div>
-          ))}
+            ))
+          )}
         </div>
 
         {/* Statistik Demografi Section */}
@@ -1098,12 +1281,12 @@ export const HomeView: React.FC = () => {
         >
            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-10">
               <div className="space-y-1">
-                 <h3 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Statistik Kependudukan</h3>
+                 <h3 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight text-balance">Statistik Kependudukan</h3>
                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Data Penduduk Terkini</p>
               </div>
               <button 
                 onClick={() => navigateTo('profil')}
-                className="px-6 py-3 bg-white dark:bg-slate-800 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-sm hover:shadow-md transition-all cursor-pointer"
+                className="px-6 py-3 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-sm hover:shadow-md transition-all cursor-pointer border border-slate-200/70 dark:border-slate-700"
               >
                 Profil Selengkapnya →
               </button>
@@ -1114,6 +1297,9 @@ export const HomeView: React.FC = () => {
               femaleCount={realFemale}
               totalFamilies={realFamilies}
               ageData={realAgeData}
+              villageName={villageProfile.villageName}
+              compactHeader={true}
+              isLiveMasterData={hasAdminMasterData || hasPublicMasterData}
            />
         </motion.div>
       </motion.section>

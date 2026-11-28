@@ -386,7 +386,7 @@ Selengkapnya cek di menu **UMKM Desa** ya!`;
   return (
     <>
       {/* Floating Action Cluster: Emergency SOS & PANJUL Assistant */}
-      <div className="fixed bottom-4 right-3 sm:bottom-6 sm:right-6 z-[120] flex flex-col items-end gap-2.5 sm:gap-3 print:hidden">
+      <div className="fixed bottom-20 md:bottom-6 right-3 sm:right-6 z-[120] flex flex-col items-end gap-2.5 sm:gap-3 print:hidden">
         {/* Floating Emergency SOS Button */}
         <button
           onClick={() => setIsSosOpen(true)}

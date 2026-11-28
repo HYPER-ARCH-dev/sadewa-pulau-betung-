@@ -36,15 +36,19 @@ interface BansosReceiptModalProps {
 export const BansosReceiptModal: React.FC<BansosReceiptModalProps> = ({
   recipient,
   onClose,
-  villageName = 'Desa Pulau Betung',
-  villageAddress = 'Jl. Lintas Jambi - Muara Bulian KM. 35, Kec. Pemayung, Kab. Batang Hari',
-  kadesName = 'M. Yamin, S.Pd',
+  villageName,
+  villageAddress,
+  kadesName,
   onToast
 }) => {
   const { villageProfile } = useApp();
   const [copied, setCopied] = React.useState(false);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const printableRef = useRef<HTMLDivElement>(null);
+
+  const effectiveVillageName = villageName?.trim() || villageProfile?.villageName?.trim() || 'Desa';
+  const effectiveAddress = villageAddress?.trim() || villageProfile?.addressStreet?.trim() || 'Kantor Desa';
+  const effectiveKadesName = kadesName?.trim() || villageProfile?.kadesName?.trim() || 'Kepala Desa';
 
   const regencyLogo = villageProfile?.regencyLogoUrl;
   const villageLogo = villageProfile?.villageLogoUrl;
@@ -53,7 +57,7 @@ export const BansosReceiptModal: React.FC<BansosReceiptModalProps> = ({
   useEffect(() => {
     if (recipient) {
       document.body.classList.add('bansos-receipt-active');
-      const origin = typeof window !== 'undefined' ? window.location.origin : 'https://pulaubetung.desa.id';
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
       const verifyUrl = `${origin}/?tab=bansos&nik=${encodeURIComponent(recipient.nik)}&verify=true`;
       
       QRCode.toDataURL(verifyUrl, {
@@ -77,16 +81,7 @@ export const BansosReceiptModal: React.FC<BansosReceiptModalProps> = ({
 
   if (!recipient) return null;
 
-  const serialNumber = `400.9/BANSOS-PLB/${new Date().getFullYear()}/${recipient.programType}/${recipient.id.replace(/\D/g, '').padStart(4, '0').slice(-4) || '0842'}`;
-  const currentDateFormatted = new Date().toLocaleDateString('id-ID', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  });
-  const printTimeFormatted = new Date().toLocaleTimeString('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  const serialNumber = `400.9/BANSOS/${new Date().getFullYear()}/${recipient.programType}/${recipient.id.replace(/\D/g, '').padStart(4, '0').slice(-4) || '0842'}`;
 
   const handlePrint = () => {
     if (printableRef.current) {
@@ -97,7 +92,7 @@ export const BansosReceiptModal: React.FC<BansosReceiptModalProps> = ({
   };
 
   const handleCopy = () => {
-    const summary = `*BUKTI RESI PENYALURAN BANSOS DESA PULAU BETUNG*
+    const summary = `*BUKTI RESI PENYALURAN BANSOS ${effectiveVillageName.toUpperCase()}*
 No. Registrasi: ${serialNumber}
 Nama KPM: ${recipient.name}
 NIK: ${recipient.nik}
@@ -106,7 +101,7 @@ Program: ${recipient.programName}
 Bentuk Bantuan: ${recipient.nominalOrItem}
 Periode: ${recipient.period}
 Jadwal Ambil: ${recipient.distributionDate || 'Sesuai Jadwal'} (${recipient.distributionTime || '08:30 - 12:00 WIB'})
-Lokasi: ${recipient.distributionLocation || 'Kantor Desa Pulau Betung'}
+Lokasi: ${recipient.distributionLocation || `Kantor ${effectiveVillageName}`}
 Status: ${recipient.status.toUpperCase()}
 
 _Harap bawa KTP Asli & KK Asli saat pengambilan. 100% Bebas Biaya._`;
@@ -120,7 +115,7 @@ _Harap bawa KTP Asli & KK Asli saat pengambilan. 100% Bebas Biaya._`;
   };
 
   const handleShareWhatsApp = () => {
-    const text = `*SURAT RESI PENGAMBILAN BANTUAN SOSIAL - PEMDES PULAU BETUNG*\n\n` +
+    const text = `*SURAT RESI PENGAMBILAN BANTUAN SOSIAL - PEMERINTAH ${effectiveVillageName.toUpperCase()}*\n\n` +
       `📌 *No. Resi:* ${serialNumber}\n` +
       `👤 *Nama KPM:* ${recipient.name}\n` +
       `💳 *NIK:* ${recipient.nikMasked}\n` +
@@ -128,10 +123,10 @@ _Harap bawa KTP Asli & KK Asli saat pengambilan. 100% Bebas Biaya._`;
       `🎁 *Program:* ${recipient.programName}\n` +
       `💰 *Bantuan:* ${recipient.nominalOrItem} (${recipient.period})\n` +
       `📅 *Jadwal:* ${recipient.distributionDate || 'Sesuai Jadwal'} ${recipient.distributionTime ? `(${recipient.distributionTime})` : ''}\n` +
-      `📍 *Lokasi:* ${recipient.distributionLocation || 'Kantor Desa Pulau Betung'}\n` +
+      `📍 *Lokasi:* ${recipient.distributionLocation || `Kantor ${effectiveVillageName}`}\n` +
       `⚡ *Status:* ${recipient.status === 'siap_diambil' ? 'SIAP DIAMBIL' : recipient.status === 'tersalurkan' ? 'TELAH TERSALURKAN' : 'PROSES VERIFIKASI'}\n\n` +
       `*Persyaratan:* Wajib bawa KTP Asli, KK Asli & Bukti Resi ini.\n` +
-      `_Pemerintah Desa Pulau Betung &bull; Layanan Cek Bansos Transparan_`;
+      `_Pemerintah ${effectiveVillageName} • Layanan Cek Bansos Transparan_`;
 
     const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
     openExternalLink(url);
@@ -227,6 +222,7 @@ _Harap bawa KTP Asli & KK Asli saat pengambilan. 100% Bebas Biaya._`;
                     <img
                       src={regencyLogo}
                       alt="Logo Kabupaten"
+                      referrerPolicy="no-referrer"
                       className="w-full h-full object-contain"
                     />
                   ) : (
@@ -236,13 +232,13 @@ _Harap bawa KTP Asli & KK Asli saat pengambilan. 100% Bebas Biaya._`;
 
                 <div className="flex-1 text-center space-y-0.5">
                   <h4 className="text-[11px] font-bold tracking-wider text-slate-700 uppercase">
-                    PEMERINTAH {villageName ? villageName.toUpperCase() : 'DESA PULAU BETUNG'}
+                    PEMERINTAH {effectiveVillageName.toUpperCase()}
                   </h4>
                   <h2 className="text-base sm:text-lg font-black tracking-tight text-slate-950 uppercase font-serif">
                     KARTU PENGAMBILAN BANSOS
                   </h2>
                   <p className="text-[10px] font-mono text-slate-600 font-medium">
-                    No. Resi: <span className="text-slate-950 font-bold">{serialNumber}</span>
+                    {effectiveAddress} • No. Resi: <span className="text-slate-950 font-bold">{serialNumber}</span>
                   </p>
                 </div>
 
@@ -252,6 +248,7 @@ _Harap bawa KTP Asli & KK Asli saat pengambilan. 100% Bebas Biaya._`;
                     <img
                       src={villageLogo}
                       alt="Logo Desa"
+                      referrerPolicy="no-referrer"
                       className="w-full h-full object-contain"
                     />
                   ) : (
@@ -304,7 +301,7 @@ _Harap bawa KTP Asli & KK Asli saat pengambilan. 100% Bebas Biaya._`;
                   </div>
                   <div className="flex items-center space-x-1.5">
                     <MapPin className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                    <span><strong>Lokasi:</strong> {recipient.distributionLocation || 'Aula Kantor Desa Pulau Betung'}</span>
+                    <span><strong>Lokasi:</strong> {recipient.distributionLocation || `Aula Kantor ${effectiveVillageName}`}</span>
                   </div>
                 </div>
               </div>
@@ -342,7 +339,7 @@ _Harap bawa KTP Asli & KK Asli saat pengambilan. 100% Bebas Biaya._`;
                           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                             <div className="w-3.5 h-3.5 bg-white rounded-full p-0.5 border border-slate-900 shadow-xs flex items-center justify-center overflow-hidden">
                               {villageLogo ? (
-                                <img src={villageLogo} alt="Logo Desa" className="w-full h-full object-contain" />
+                                <img src={villageLogo} alt="Logo Desa" referrerPolicy="no-referrer" className="w-full h-full object-contain" />
                               ) : (
                                 <SadewaHouseLogo size={10} color="#10b981" />
                               )}
@@ -358,19 +355,20 @@ _Harap bawa KTP Asli & KK Asli saat pengambilan. 100% Bebas Biaya._`;
 
                   {/* Kepala Desa */}
                   <div className="flex flex-col justify-between h-24">
-                    <span className="text-slate-600 font-medium text-[11px]">Kepala Desa {villageName || 'Pulau Betung'},</span>
+                    <span className="text-slate-600 font-medium text-[11px]">Kepala {effectiveVillageName},</span>
                     <div className="h-14 flex items-center justify-center">
                       {officialSignature ? (
                         <img
                           src={officialSignature}
                           alt="TTD Kades"
+                          referrerPolicy="no-referrer"
                           className="max-h-14 object-contain"
                         />
                       ) : (
                         <div className="h-14"></div>
                       )}
                     </div>
-                    <strong className="underline text-slate-900 font-bold text-[11px]">{kadesName}</strong>
+                    <strong className="underline text-slate-900 font-bold text-[11px]">{effectiveKadesName}</strong>
                   </div>
                 </div>
               </div>

@@ -119,11 +119,26 @@ export function resolveLetterTemplate(
     return buildBelumMemilikiRumahTemplate(request, vCtx);
   }
 
-  // 7. Paket Pengantar Nikah (Bundel Model N1 - N4 Kemenag) - Kelas A
+  // 7. Surat Keterangan Belum Menikah (Lajang) - Kelas B (Harus dicek SEBELUM Pengantar Nikah karena mengandung kata 'nikah')
+  if (
+    sId === 'srv-8' ||
+    sId === 'srv-belum-menikah' ||
+    sName.includes('belum menikah') ||
+    sName.includes('belum pernah menikah') ||
+    sName.includes('belum nikah') ||
+    sName.includes('belum kawin') ||
+    sName.includes('lajang')
+  ) {
+    return buildBelumMenikahTemplate(request, vCtx);
+  }
+
+  // 8. Paket Pengantar Nikah (Bundel Model N1 - N4 Kemenag) - Kelas A
   if (
     sId === 'srv-6' ||
     sId === 'srv-nikah-bundle' ||
-    sName.includes('nikah') ||
+    sName.includes('kehendak nikah') ||
+    sName.includes('pengantar nikah') ||
+    (sName.includes('nikah') && !sName.includes('belum menikah') && !sName.includes('belum nikah')) ||
     sName.includes('kua') ||
     sName.includes('perkawinan') ||
     sName.includes('n1')
@@ -131,7 +146,7 @@ export function resolveLetterTemplate(
     return buildNikahTemplate(request, vCtx);
   }
 
-  // 8. Surat Keterangan Usaha (SKU) - Kelas A
+  // 9. Surat Keterangan Usaha (SKU) - Kelas A
   if (
     sId === 'srv-1' ||
     sId === 'srv-sku' ||
@@ -141,7 +156,7 @@ export function resolveLetterTemplate(
     return buildSkuTemplate(request, vCtx);
   }
 
-  // 9. Surat Keterangan Beda Nama / Identitas - Kelas A
+  // 10. Surat Keterangan Beda Nama / Identitas - Kelas A
   if (
     sId === 'srv-7' ||
     sId === 'srv-beda-nama' ||
@@ -151,7 +166,7 @@ export function resolveLetterTemplate(
     return buildBedaNamaTemplate(request, vCtx);
   }
 
-  // 10. Surat Pengantar Kehilangan (Polsek) - Kelas A
+  // 11. Surat Pengantar Kehilangan (Polsek) - Kelas A
   if (
     sId === 'srv-9' ||
     sId === 'srv-kehilangan' ||
@@ -161,7 +176,7 @@ export function resolveLetterTemplate(
     return buildKehilanganTemplate(request, vCtx);
   }
 
-  // 11. Surat Keterangan Tidak Mampu (SKTM) - Kelas B
+  // 12. Surat Keterangan Tidak Mampu (SKTM) - Kelas B
   if (
     sId === 'srv-4' ||
     sId === 'srv-sktm' ||
@@ -171,7 +186,7 @@ export function resolveLetterTemplate(
     return buildSktmTemplate(request, vCtx);
   }
 
-  // 12. Surat Pengantar Catatan Kepolisian (SKCK) - Kelas B
+  // 13. Surat Pengantar Catatan Kepolisian (SKCK) - Kelas B
   if (
     sId === 'srv-3' ||
     sId === 'srv-skck' ||
@@ -180,17 +195,6 @@ export function resolveLetterTemplate(
     sName.includes('catatan kepolisian')
   ) {
     return buildSkckTemplate(request, vCtx);
-  }
-
-  // 13. Surat Keterangan Belum Menikah (Lajang) - Kelas B
-  if (
-    sId === 'srv-8' ||
-    sId === 'srv-belum-menikah' ||
-    sName.includes('belum nikah') ||
-    sName.includes('belum kawin') ||
-    sName.includes('lajang')
-  ) {
-    return buildBelumMenikahTemplate(request, vCtx);
   }
 
   // 14. Surat Keterangan Kematian (Peristiwa Kematian)

@@ -41,6 +41,42 @@ function generateServerId(prefix: string): string {
   return `${prefix}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
 }
 
+function derivePinFromBirthDate(birthDate?: string | null): string | null {
+  if (!birthDate) return null;
+  const raw = String(birthDate).trim();
+  const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    return `${isoMatch[3]}${isoMatch[2]}${isoMatch[1].slice(2)}`;
+  }
+  const dateObj = new Date(raw);
+  if (Number.isNaN(dateObj.getTime())) return null;
+  const dd = String(dateObj.getUTCDate()).padStart(2, '0');
+  const mm = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+  const yy = String(dateObj.getUTCFullYear()).slice(2);
+  return `${dd}${mm}${yy}`;
+}
+
+function toPrismaMeasurementCreateData(m: any, measuredByFallback: string) {
+  return {
+    measurementDate: m?.measurementDate ? new Date(m.measurementDate) : new Date(),
+    ageInMonths: Number(m?.ageInMonths) || 0,
+    weightKg: Number(m?.weightKg ?? m?.weight) || 0,
+    heightCm: Number(m?.heightCm ?? m?.height) || 0,
+    headCircumferenceCm: Number(m?.headCircumferenceCm ?? m?.headCircumference) || 0,
+    vitA: Boolean(m?.vitA),
+    deworming: Boolean(m?.deworming),
+    immunizationStatus: m?.immunizationStatus || 'Lengkap',
+    zScoreHeightForAge: Number(m?.zScoreHeightForAge) || 0,
+    zScoreWeightForAge: Number(m?.zScoreWeightForAge) || 0,
+    zScoreWeightForHeight: Number(m?.zScoreWeightForHeight) || 0,
+    stuntingCategory: m?.stuntingCategory || 'Normal',
+    weightCategory: m?.weightCategory || 'Normal',
+    overallStatus: m?.overallStatus || 'Normal (Gizi Baik)',
+    cadreNotes: m?.cadreNotes || m?.notes || null,
+    measuredBy: m?.measuredBy || measuredByFallback
+  };
+}
+
 // All routes here require authentication (Keyword: AUTH, RBAC)
 router.use(authenticateToken);
 
@@ -950,8 +986,7 @@ router.get('/toddlers', requireRolesOrPermission(['super_admin', 'admin_desa', '
     const data = await getPrisma().toddlerRecord.findMany({
       include: {
         measurements: {
-          orderBy: { measurementDate: 'desc' },
-          take: 5
+          orderBy: { measurementDate: 'asc' }
         }
       },
       orderBy: { name: 'asc' }
@@ -992,6 +1027,7 @@ router.post('/toddlers', requireRolesOrPermission(['super_admin', 'admin_desa', 
       return res.status(201).json({ success: true, degraded: true, data: newRec });
     }
 
+    const incomingMeasurements = Array.isArray(req.body.measurements) ? req.body.measurements : [];
     const toddler = await getPrisma().toddlerRecord.create({
       data: { 
         name, 
@@ -1008,7 +1044,19 @@ router.post('/toddlers', requireRolesOrPermission(['super_admin', 'admin_desa', 
         address: address || 'Desa Pulau Betung', 
         coordinates: Array.isArray(coordinates) ? coordinates : [-1.5562, 103.4475], 
         kmsCardNumber: kmsCardNumber || `KMS-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-        isInterventionTarget: Boolean(isInterventionTarget)
+        isInterventionTarget: Boolean(isInterventionTarget),
+        ...(incomingMeasurements.length > 0
+          ? {
+              measurements: {
+                create: incomingMeasurements.map((m: any) =>
+                  toPrismaMeasurementCreateData(m, req.user?.name || 'Kader Posyandu')
+                )
+              }
+            }
+          : {})
+      },
+      include: {
+        measurements: { orderBy: { measurementDate: 'asc' } }
       }
     });
 
@@ -1043,7 +1091,26 @@ router.put('/toddlers/:id', requireRolesOrPermission(['super_admin', 'admin_desa
       return res.json({ success: true, degraded: true, data: db.toddlers[idx] });
     }
 
-    const updated = await getPrisma().toddlerRecord.update({
+    const prisma = getPrisma();
+    const incomingMeasurements = Array.isArray(req.body.measurements) ? req.body.measurements : null;
+    if (incomingMeasurements && incomingMeasurements.length > 0) {
+      const existingMeasurements = await prisma.toddlerMeasurement.findMany({
+        where: { toddlerId: id },
+        select: { id: true }
+      });
+      const existingIds = new Set(existingMeasurements.map((m: { id: string }) => m.id));
+      const newMeasurements = incomingMeasurements.filter((m: any) => !m?.id || !existingIds.has(String(m.id)));
+      if (newMeasurements.length > 0) {
+        await prisma.toddlerMeasurement.createMany({
+          data: newMeasurements.map((m: any) => ({
+            toddlerId: id,
+            ...toPrismaMeasurementCreateData(m, req.user?.name || 'Kader Posyandu')
+          }))
+        });
+      }
+    }
+
+    const updated = await prisma.toddlerRecord.update({
       where: { id },
       data: {
         name: name?.trim(),
@@ -1062,7 +1129,7 @@ router.put('/toddlers/:id', requireRolesOrPermission(['super_admin', 'admin_desa
         kmsCardNumber,
         isInterventionTarget: isInterventionTarget !== undefined ? Boolean(isInterventionTarget) : undefined
       },
-      include: { measurements: { orderBy: { measurementDate: 'desc' } } }
+      include: { measurements: { orderBy: { measurementDate: 'asc' } } }
     });
 
     await recordAuditLogDb(
@@ -2204,6 +2271,7 @@ router.post('/agendas', requireRolesOrPermission(['super_admin', 'admin_desa', '
         location: location.trim(),
         organizer: organizer || 'Pemerintah Desa',
         description: description || '',
+        category: category ? String(category).trim() : null,
         status: 'akan_datang'
       }
     });
@@ -2409,7 +2477,23 @@ router.put('/projects/:id', requireRolesOrPermission(['super_admin', 'admin_desa
   }
 });
 
-// 8. UMKM Verification (Admin Desa, Super Admin)
+// 8. UMKM Verification & List (Admin Desa, Super Admin)
+router.get('/umkm', requireRolesOrPermission(['super_admin', 'admin_desa', 'operator', 'editor'], ['umkm']), async (_req: AuthenticatedRequest, res: ExpressResponse) => {
+  try {
+    if (!(await isDatabaseAvailableCached())) {
+      const db = getDb();
+      const items = [...(db.umkm || [])].sort((a: any, b: any) => Number(Boolean(a.isVerified)) - Number(Boolean(b.isVerified)));
+      return res.json({ success: true, degraded: true, data: items });
+    }
+    const items = await getPrisma().umkmItem.findMany({
+      orderBy: [{ isVerified: 'asc' }, { createdAt: 'desc' }]
+    });
+    return res.json({ success: true, data: items });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, error: 'Gagal memuat daftar UMKM.' });
+  }
+});
+
 router.put('/umkm/:id/verify', requireRolesOrPermission(['super_admin', 'admin_desa', 'operator', 'editor'], ['umkm']), async (req: AuthenticatedRequest, res: ExpressResponse) => {
   try {
     const { id } = req.params;
@@ -2459,7 +2543,7 @@ router.put('/umkm/:id/verify', requireRolesOrPermission(['super_admin', 'admin_d
 
 router.post('/umkm', requireRolesOrPermission(['super_admin', 'admin_desa', 'operator', 'editor'], ['umkm']), async (req: AuthenticatedRequest, res: ExpressResponse) => {
   try {
-    const { name, ownerName, category, description, products, imageUrl, location, whatsappContact } = req.body;
+    const { name, ownerName, category, description, products, imageUrl, location, whatsappContact, phone, priceRange } = req.body;
     if (!name || !ownerName) {
       return res.status(400).json({ success: false, error: 'Nama usaha dan nama pemilik wajib diisi.' });
     }
@@ -2477,6 +2561,8 @@ router.post('/umkm', requireRolesOrPermission(['super_admin', 'admin_desa', 'ope
         imageUrl: imageUrl || 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=600&auto=format&fit=crop&q=80',
         location: location || 'Desa Pulau Betung',
         whatsappContact: whatsappContact || '',
+        phone: phone ? String(phone).trim() : null,
+        priceRange: priceRange ? String(priceRange).trim() : null,
         isVerified: true
       };
       db.umkm.unshift(created);
@@ -2514,6 +2600,8 @@ router.post('/umkm', requireRolesOrPermission(['super_admin', 'admin_desa', 'ope
         imageUrl: imageUrl || 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=600&auto=format&fit=crop&q=80',
         location: location || 'Desa Pulau Betung',
         whatsappContact: whatsappContact || '',
+        phone: phone ? String(phone).trim() : null,
+        priceRange: priceRange ? String(priceRange).trim() : null,
         isVerified: true,
         ownerSnapshot: ownerSnapshot as any
       }
@@ -2886,7 +2974,7 @@ router.post('/officials', requireRolesOrPermission(['super_admin', 'admin_desa']
     }
 
     const prisma = getPrisma();
-    const newOfficial = await prisma.villageOfficial.create({
+    const createdOfficial = await prisma.villageOfficial.create({
       data: {
         name: name.trim(),
         position: position.trim(),
@@ -2906,6 +2994,14 @@ router.post('/officials', requireRolesOrPermission(['super_admin', 'admin_desa']
         allowedModules: req.body.allowedModules || []
       }
     });
+
+    const initialPin = req.body.pin ? String(req.body.pin).trim() : derivePinFromBirthDate(birthDate);
+    const newOfficial = initialPin
+      ? await prisma.villageOfficial.update({
+          where: { id: createdOfficial.id },
+          data: { pinHash: hashPassword(initialPin, createdOfficial.id) }
+        })
+      : createdOfficial;
 
     await recordAuditLogDb(
       req.user!.userId,
@@ -2938,6 +3034,7 @@ router.put('/officials/:id', requireRolesOrPermission(['super_admin', 'admin_des
     }
 
     const prisma = getPrisma();
+    const updatedPin = req.body.pin ? String(req.body.pin).trim() : derivePinFromBirthDate(birthDate);
 
     const official = await prisma.villageOfficial.update({
       where: { id },
@@ -2952,6 +3049,7 @@ router.put('/officials/:id', requireRolesOrPermission(['super_admin', 'admin_des
         phone: phone ? String(phone).trim() : undefined,
         gender,
         birthDate: birthDate ? String(birthDate) : undefined,
+        ...(updatedPin ? { pinHash: hashPassword(updatedPin, id), failedPinAttempts: 0, lockoutUntil: null } : {}),
         isActive: isActive !== undefined ? Boolean(isActive) : undefined,
         displayOrder: typeof displayOrder === 'number' ? displayOrder : undefined,
         hasAdminAccess: req.body.hasAdminAccess !== undefined ? Boolean(req.body.hasAdminAccess) : undefined,

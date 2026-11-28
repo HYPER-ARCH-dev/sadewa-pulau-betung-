@@ -1,16 +1,43 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
+}
 
 /* =========================================================================
  * BESPOKE CIVIC-TECH DESIGN SYSTEM UTILITIES & OVERRIDES
  * ========================================================================= */
 
 @layer utilities {
+  .editorial-heading {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  /* Standar Tata Naskah Dinas Resmi (Permendagri No. 1 Tahun 2023): Arial */
+  .official-letter-arial,
+  .official-letter-sheet,
+  .official-letter-page-item {
+    font-family: Arial, Helvetica, sans-serif !important;
+  }
+
+  .official-letter-arial .font-serif,
+  .official-letter-arial .font-sans,
+  .official-letter-sheet .font-serif,
+  .official-letter-sheet .font-sans,
+  .official-letter-page-item .font-serif,
+  .official-letter-page-item .font-sans {
+    font-family: Arial, Helvetica, sans-serif !important;
+  }
+
   .civic-card {
-    @apply bg-white border border-slate-200/80 rounded-2xl shadow-[0_10px_30px_-5px_rgba(0,0,0,0.03)] transition-all duration-200 hover:shadow-[0_15px_35px_-5px_rgba(0,0,0,0.06)];
+    @apply bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl shadow-[0_10px_30px_-5px_rgba(0,0,0,0.03)] dark:shadow-none transition-all duration-200 hover:shadow-[0_15px_35px_-5px_rgba(0,0,0,0.06)];
   }
 
   .civic-card-interactive {
-    @apply bg-white border border-slate-200/80 rounded-2xl shadow-[0_10px_30px_-5px_rgba(0,0,0,0.03)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_15px_35px_-5px_rgba(0,0,0,0.06)] active:scale-[0.99];
+    @apply bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl shadow-[0_10px_30px_-5px_rgba(0,0,0,0.03)] dark:shadow-none transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_15px_35px_-5px_rgba(0,0,0,0.06)] active:scale-[0.99];
   }
 
   .civic-button-primary {
@@ -18,24 +45,38 @@
   }
 
   .civic-button-secondary {
-    @apply bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold px-4 py-2.5 rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] inline-flex items-center justify-center gap-2 cursor-pointer;
+    @apply bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-semibold px-4 py-2.5 rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] inline-flex items-center justify-center gap-2 cursor-pointer;
   }
 
   .civic-badge-label {
-    @apply text-xs font-semibold uppercase tracking-wider text-slate-500;
+    @apply text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400;
   }
 }
 
 @layer base {
-  /* High contrast text and background for form inputs, foolproof against browser dark mode overrides */
-  input, select, textarea {
-    color: #0f172a !important;
-    background-color: #ffffff !important;
-    -webkit-text-fill-color: #0f172a !important;
+  /* High contrast text and background for standard form inputs, while preserving frosted-glass & dark inputs */
+  input:not(.glass-input), select:not(.glass-input), textarea:not(.glass-input) {
+    color: #0f172a;
+    background-color: #ffffff;
+    -webkit-text-fill-color: #0f172a;
   }
-  input::placeholder, textarea::placeholder {
-    color: #94a3b8 !important;
-    -webkit-text-fill-color: #94a3b8 !important;
+  .dark input:not(.glass-input), .dark select:not(.glass-input), .dark textarea:not(.glass-input) {
+    color: #f8fafc;
+    background-color: #0f172a;
+    -webkit-text-fill-color: #f8fafc;
+  }
+  input:not(.glass-input)::placeholder, textarea:not(.glass-input)::placeholder {
+    color: #94a3b8;
+    -webkit-text-fill-color: #94a3b8;
+  }
+  input.glass-input, textarea.glass-input {
+    color: #ffffff !important;
+    background-color: transparent !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+  input.glass-input::placeholder, textarea.glass-input::placeholder {
+    color: rgba(203, 213, 225, 0.85) !important;
+    -webkit-text-fill-color: rgba(203, 213, 225, 0.85) !important;
   }
 }
 
@@ -61,7 +102,7 @@
     color: #0f172a !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-    font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif !important;
+    font-family: Arial, Helvetica, sans-serif !important;
     font-size: 11pt !important;
     line-height: 1.5 !important;
   }
@@ -137,6 +178,7 @@
     border-radius: 0 !important;
     background: #ffffff !important;
     color: #0f172a !important;
+    font-family: Arial, Helvetica, sans-serif !important;
   }
 
   /* Multi-page letter bundle support (e.g. Model N1-N4) & single-page standard letters */

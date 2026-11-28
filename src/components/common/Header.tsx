@@ -23,6 +23,8 @@ import {
   Baby,
   Sun,
   Moon,
+  Cloud,
+  CloudRain,
   CloudSun,
   Type,
   MessageSquare,
@@ -76,6 +78,70 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLogin, onOpenAdminModal, o
   // Live Office Operational Status & WIB Clock
   const [officeStatus, setOfficeStatus] = useState<{ isOpen: boolean; text: string }>({ isOpen: true, text: 'Buka' });
   const [currentTimeStr, setCurrentTimeStr] = useState<string>('');
+  const [weather, setWeather] = useState<{ temp: number; label: string; kind: 'sun' | 'partly' | 'cloud' | 'rain' }>({
+    temp: 29,
+    label: 'Cerah',
+    kind: 'partly'
+  });
+
+  useEffect(() => {
+    const lat = Number(villageProfile.officeLocation?.lat) || -1.5562;
+    const lng = Number(villageProfile.officeLocation?.lng) || 103.4475;
+    const cacheKey = `sadewa_weather_${lat.toFixed(2)}_${lng.toFixed(2)}`;
+
+    try {
+      const cached = window.sessionStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && Date.now() - parsed.ts < 30 * 60 * 1000 && typeof parsed.temp === 'number') {
+          setWeather({ temp: parsed.temp, label: parsed.label, kind: parsed.kind });
+          return;
+        }
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+
+    const controller = new AbortController();
+    fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code`,
+      { signal: controller.signal }
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const current = data?.current;
+        if (!current || typeof current.temperature_2m !== 'number') return;
+        const temp = Math.round(current.temperature_2m);
+        const code = Number(current.weather_code ?? 0);
+        let label = 'Cerah';
+        let kind: 'sun' | 'partly' | 'cloud' | 'rain' = 'sun';
+        if (code === 0) {
+          label = 'Cerah';
+          kind = 'sun';
+        } else if (code <= 2) {
+          label = 'Cerah Berawan';
+          kind = 'partly';
+        } else if (code === 3 || code === 45 || code === 48) {
+          label = 'Berawan';
+          kind = 'cloud';
+        } else if (code >= 51) {
+          label = code >= 95 ? 'Hujan Petir' : code >= 61 ? 'Hujan' : 'Gerimis';
+          kind = 'rain';
+        }
+        const next = { temp, label, kind };
+        setWeather(next);
+        try {
+          window.sessionStorage.setItem(cacheKey, JSON.stringify({ ...next, ts: Date.now() }));
+        } catch {
+          // Ignore storage write errors
+        }
+      })
+      .catch(() => {
+        // Offline / blocked fallback keeps default 29°C Cerah
+      });
+
+    return () => controller.abort();
+  }, [villageProfile.officeLocation?.lat, villageProfile.officeLocation?.lng]);
 
   useEffect(() => {
     const updateOfficeStatus = () => {
@@ -155,12 +221,23 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLogin, onOpenAdminModal, o
           </div>
 
           {/* Right: Weather Ticker, Contact & Admin Tag */}
-          <div className="flex items-center space-x-4 text-slate-400 text-[10px] shrink-0">
-            {/* Live Weather Ticker (Compact) */}
-            <div className="flex items-center space-x-2 bg-white/5 px-2.5 py-0.5 rounded-full border border-white/10 text-slate-200">
-              <CloudSun className="w-3.5 h-3.5 text-amber-400" />
-              <span className="text-white font-bold">29°C</span>
-              <span className="hidden sm:inline opacity-40">Cerah</span>
+          <div className="flex items-center space-x-3 text-slate-400 text-[10px] shrink-0">
+            {/* Live Weather Ticker (Open-Meteo) */}
+            <div
+              className="flex items-center space-x-1.5 bg-white/5 px-2.5 py-0.5 rounded-full border border-white/10 text-slate-200 tabular-nums"
+              title={`Cuaca lokal: ${weather.temp}°C (${weather.label})`}
+            >
+              {weather.kind === 'sun' ? (
+                <Sun className="w-3.5 h-3.5 text-amber-400" />
+              ) : weather.kind === 'cloud' ? (
+                <Cloud className="w-3.5 h-3.5 text-slate-300" />
+              ) : weather.kind === 'rain' ? (
+                <CloudRain className="w-3.5 h-3.5 text-sky-400" />
+              ) : (
+                <CloudSun className="w-3.5 h-3.5 text-amber-400" />
+              )}
+              <span className="text-white font-bold">{weather.temp}°C</span>
+              <span className="hidden sm:inline text-slate-300/80">{weather.label}</span>
             </div>
 
             {/* Desktop Mode Toggle Button */}
@@ -207,23 +284,21 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLogin, onOpenAdminModal, o
                 <img
                   src={villageProfile.villageLogoUrl.trim()}
                   alt="Logo Pemda"
-                  className="h-10 w-auto max-w-[48px] sm:max-w-[64px] object-contain group-hover:scale-110 transition-all duration-500 shrink-0 filter drop-shadow-md"
+                  className="h-10 w-auto max-w-[48px] sm:max-w-[64px] object-contain group-hover:scale-105 transition-all duration-300 shrink-0 filter drop-shadow-md"
                   onError={() => setLogoError(true)}
+                  referrerPolicy="no-referrer"
                 />
               ) : (
                 <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-800 flex items-center justify-center text-white font-black text-sm shrink-0 shadow-lg shadow-emerald-500/20 border border-white/10">
                   <ShieldCheck className="w-6 h-6 text-amber-300" />
                 </div>
               )}
-              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-white dark:bg-slate-900 rounded-full border-2 border-slate-50 dark:border-slate-950 flex items-center justify-center">
-                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
-              </div>
             </div>
 
             <div className="flex flex-col">
               <div className="flex items-center space-x-2">
                 <h1 className="text-sm sm:text-base font-black leading-none tracking-tighter text-slate-900 dark:text-white uppercase group-hover:text-emerald-600 transition-colors">
-                  {villageProfile.villageName || 'DESA PULAU BETUNG'}
+                  {villageProfile.villageName || 'PORTAL DESA'}
                 </h1>
                 <span className="px-1.5 py-0.5 text-[8px] uppercase font-black tracking-widest rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-800/50">
                   RESMI
@@ -231,11 +306,11 @@ export const Header: React.FC<HeaderProps> = ({ onOpenLogin, onOpenAdminModal, o
               </div>
               <div className="flex items-center space-x-2 mt-1">
                 <p className="text-[9px] uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400 font-bold">
-                  {(villageProfile.district || 'Kec. Pemayung').toUpperCase()}
+                  {(villageProfile.district || 'Kecamatan').toUpperCase()}
                 </p>
-                <div className="w-1 h-1 bg-slate-300 rounded-full"></div>
+                <div className="w-1 h-1 bg-slate-300 dark:bg-slate-600 rounded-full"></div>
                 <p className="text-[9px] uppercase tracking-[0.2em] text-slate-500 dark:text-slate-400 font-bold">
-                  Jambi
+                  {villageProfile.province || 'Indonesia'}
                 </p>
               </div>
             </div>

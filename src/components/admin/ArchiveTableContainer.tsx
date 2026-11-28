@@ -21,6 +21,7 @@ import { ServiceRequest } from '../../types';
 import { ServiceStatusBadge } from '../common/StatusBadge';
 import { getLetterClassification } from '../../utils/letterNumbering';
 import { getLetterFormatConfig } from '../../data/letterClassification';
+import { downloadAuthorizedFile } from '../common/ProtectedMedia';
 
 export interface ArchiveTableContainerProps {
   requests: ServiceRequest[];
@@ -449,17 +450,16 @@ export const ArchiveTableContainer: React.FC<ArchiveTableContainerProps> = ({
                         {req.citizenNikMasked || req.citizenNik || '-'}
                       </div>
                       {req.ktpAttachmentUrl && (
-                        <a
-                          href={req.ktpAttachmentUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <button
+                          type="button"
+                          onClick={() => downloadAuthorizedFile(req.ktpAttachmentUrl!, `ktp-${req.trackingCode || req.id}`)}
                           className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded mt-0.5 hover:bg-emerald-100"
-                          title="Buka lampiran KTP"
+                          title="Buka lampiran KTP terproteksi"
                         >
                           <FileText className="w-2.5 h-2.5 text-emerald-600" />
                           <span>KTP Terlampir</span>
                           <ExternalLink className="w-2.5 h-2.5 text-emerald-500" />
-                        </a>
+                        </button>
                       )}
                     </td>
 

@@ -226,6 +226,134 @@ function buildSupabaseStorageHeaders(
   };
 }
 
+const supabaseHealthCache: {
+  checkedAt: number;
+  result: {
+    configured: boolean;
+    reachable: boolean;
+    bucketName: string;
+    statusCode: number | null;
+    errorSummary: string | null;
+  } | null;
+} = {
+  checkedAt: 0,
+  result: null
+};
+
+export async function probeSupabaseStorageHealth(ttlMs: number = 30000): Promise<{
+  configured: boolean;
+  reachable: boolean;
+  bucketName: string;
+  statusCode: number | null;
+  errorSummary: string | null;
+}> {
+  const now = Date.now();
+  if (supabaseHealthCache.result && now - supabaseHealthCache.checkedAt < ttlMs) {
+    return supabaseHealthCache.result;
+  }
+
+  const storageCreds = await resolveActiveSupabaseStorageCredentials();
+  if (!storageCreds) {
+    const unconfigured = {
+      configured: false,
+      reachable: false,
+      bucketName: STORAGE_PATHS.SUPABASE_BUCKET,
+      statusCode: null,
+      errorSummary: 'SUPABASE_URL atau key storage belum dikonfigurasi.'
+    };
+    supabaseHealthCache.checkedAt = now;
+    supabaseHealthCache.result = unconfigured;
+    return unconfigured;
+  }
+
+  const { supabaseUrl, serviceKey, bucketName } = storageCreds;
+  try {
+    const cleanUrl = supabaseUrl.replace(/\/$/, '');
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const response = await fetch(`${cleanUrl}/storage/v1/object/list/${encodeURIComponent(bucketName)}`, {
+      method: 'POST',
+      headers: buildSupabaseStorageHeaders(serviceKey, {
+        'Content-Type': 'application/json'
+      }),
+      body: JSON.stringify({ prefix: '', limit: 1, offset: 0 }),
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+
+    const reachable = response.ok;
+    let errorSummary: string | null = null;
+    if (!reachable) {
+      const rawText = await response.text().catch(() => '');
+      errorSummary = sanitizeDiagnosticMessage(
+        `Storage HTTP ${response.status}${rawText ? `: ${rawText.slice(0, 120)}` : ''}`
+      );
+    }
+
+    const result = {
+      configured: true,
+      reachable,
+      bucketName,
+      statusCode: response.status,
+      errorSummary
+    };
+    supabaseHealthCache.checkedAt = now;
+    supabaseHealthCache.result = result;
+    return result;
+  } catch (err: any) {
+    const result = {
+      configured: true,
+      reachable: false,
+      bucketName,
+      statusCode: null,
+      errorSummary: sanitizeDiagnosticMessage(err?.message || 'Gagal menghubungi Supabase Storage.')
+    };
+    supabaseHealthCache.checkedAt = now;
+    supabaseHealthCache.result = result;
+    return result;
+  }
+}
+
+async function downloadCloudObjectBuffer(cloudObjectCandidates: string[]): Promise<{
+  buffer: Buffer;
+  contentType: string;
+} | null> {
+  const storageCreds = await resolveActiveSupabaseStorageCredentials();
+  if (!storageCreds || cloudObjectCandidates.length === 0) return null;
+
+  const { supabaseUrl, serviceKey, bucketName } = storageCreds;
+  const cleanUrl = supabaseUrl.replace(/\/$/, '');
+
+  for (const candidate of cloudObjectCandidates) {
+    const normalized = candidate.replace(/^\/+/, '');
+    if (!normalized) continue;
+
+    try {
+      const targetUrl = `${cleanUrl}/storage/v1/object/${encodeURIComponent(bucketName)}/${normalized
+        .split('/')
+        .map((seg) => encodeURIComponent(seg))
+        .join('/')}`;
+      const response = await fetch(targetUrl, {
+        method: 'GET',
+        headers: buildSupabaseStorageHeaders(serviceKey)
+      });
+
+      if (response.ok) {
+        const arrayBuf = await response.arrayBuffer();
+        const contentType = response.headers.get('content-type') || 'application/octet-stream';
+        return {
+          buffer: Buffer.from(arrayBuf),
+          contentType
+        };
+      }
+    } catch {
+      // Coba kandidat path berikutnya
+    }
+  }
+
+  return null;
+}
+
 /**
  * Helper untuk membuat Signed URL terproteksi (TTL 15 menit / 900 detik)
  */
@@ -271,7 +399,7 @@ async function uploadToCloudStorage(
   mimeType: string,
   isPrivate: boolean,
   localFallbackPrivateUrl: string
-): Promise<{ publicCdnUrl?: string; signedUrl?: string } | null> {
+): Promise<{ publicCdnUrl?: string; privateProxyUrl?: string } | null> {
   const storageCreds = await resolveActiveSupabaseStorageCredentials();
   if (!storageCreds) {
     return null;
@@ -294,8 +422,8 @@ async function uploadToCloudStorage(
 
     if (response.ok) {
       if (isPrivate) {
-        const signedUrl = await generateSignedUrl(cloudObjectPath, 900);
-        return { signedUrl: signedUrl || localFallbackPrivateUrl };
+        // Selalu kembalikan URL proxy privat terproteksi RBAC agar tautan di DB tidak kadaluarsa setelah 15 menit
+        return { privateProxyUrl: localFallbackPrivateUrl };
       }
       const publicCdnUrl = `${cleanUrl}/storage/v1/object/public/${bucketName}/${cloudObjectPath}`;
       return { publicCdnUrl };
@@ -450,8 +578,15 @@ const handleUploadRequest = async (req: Request, res: Response) => {
       );
 
       let finalUrl = '';
-      if (cloudResult?.signedUrl || cloudResult?.publicCdnUrl) {
-        finalUrl = (cloudResult.signedUrl || cloudResult.publicCdnUrl) as string;
+      if (finalTarget.isPrivate) {
+        finalUrl = finalTarget.localPublicUrl;
+        if (!cloudResult) {
+          ensureUploadDir(finalTarget.localTargetDir);
+          const targetPath = path.join(finalTarget.localTargetDir, safeFileName);
+          fs.writeFileSync(targetPath, fileBuffer);
+        }
+      } else if (cloudResult?.publicCdnUrl) {
+        finalUrl = cloudResult.publicCdnUrl;
       } else {
         ensureUploadDir(finalTarget.localTargetDir);
         const targetPath = path.join(finalTarget.localTargetDir, safeFileName);
@@ -542,8 +677,15 @@ const handleUploadRequest = async (req: Request, res: Response) => {
     );
 
     let finalUrl = '';
-    if (cloudResult?.signedUrl || cloudResult?.publicCdnUrl) {
-      finalUrl = (cloudResult.signedUrl || cloudResult.publicCdnUrl) as string;
+    if (finalTarget.isPrivate) {
+      finalUrl = finalTarget.localPublicUrl;
+      if (!cloudResult) {
+        ensureUploadDir(finalTarget.localTargetDir);
+        const targetPath = path.join(finalTarget.localTargetDir, safeFileName);
+        fs.writeFileSync(targetPath, buffer);
+      }
+    } else if (cloudResult?.publicCdnUrl) {
+      finalUrl = cloudResult.publicCdnUrl;
     } else {
       ensureUploadDir(finalTarget.localTargetDir);
       const targetPath = path.join(finalTarget.localTargetDir, safeFileName);
@@ -646,16 +788,65 @@ const handleServePrivateFile = async (req: AuthenticatedRequest, res: Response) 
     }
   }
 
-  // Fallback Cloud Storage Signed URL jika berkas hanya ada di bucket cloud
-  const cloudLookupPath = activeTenantId
-    ? `tenants/${activeTenantId}/private/${baseRelativePath}`
-    : `private/${baseRelativePath}`;
-  const signedUrl = await generateSignedUrl(cloudLookupPath, 900);
-  if (signedUrl) {
-    return res.redirect(302, signedUrl);
+  // Fallback Cloud Storage: unduh objek privat secara server-side & kirim biner langsung
+  // agar header Authorization Bearer dari browser tidak terbentur CORS cross-origin redirect.
+  const cloudCandidates = candidates.map((candidate) => {
+    const clean = candidate.replace(/^\/+/, '');
+    const tenantMatch = clean.match(/^(tenants\/[^/]+\/)(.+)$/);
+    if (tenantMatch) {
+      return tenantMatch[2].startsWith('private/') ? clean : `${tenantMatch[1]}private/${tenantMatch[2]}`;
+    }
+    return clean.startsWith('private/') ? clean : `private/${clean}`;
+  });
+
+  const cloudFile = await downloadCloudObjectBuffer([...new Set(cloudCandidates)]);
+  if (cloudFile) {
+    res.setHeader('Content-Type', cloudFile.contentType);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    return res.send(cloudFile.buffer);
   }
 
   return res.status(404).json({ success: false, error: 'Dokumen tidak ditemukan.' });
+};
+
+/**
+ * Fallback handler untuk rute `/uploads/*` apabila berkas publik tersimpan di Supabase Storage
+ * namun belum/tidak ada di disk lokal server (mis. saat serverless atau setelah restart container).
+ */
+export const handleServePublicCloudFallback = async (req: Request, res: Response, next: NextFunction) => {
+  const relPath = decodeURIComponent(req.path || '').replace(/^\/+/, '');
+  if (!relPath || relPath.includes('..') || relPath.includes('\0')) {
+    return next();
+  }
+
+  const activeCtx = getCurrentTenantContext();
+  const activeTenantId = activeCtx?.tenantId || null;
+
+  const rawCandidates = resolveLegacyCompatibleStorageCandidates(relPath, activeTenantId);
+  const allowedCandidates =
+    activeTenantId && activeTenantId !== 'tenant_pulau_betung'
+      ? rawCandidates.filter((c) => c.startsWith(`tenants/${activeTenantId}/`))
+      : rawCandidates;
+
+  const cloudCandidates = allowedCandidates.map((candidate) => {
+    const clean = candidate.replace(/^\/+/, '');
+    const tenantMatch = clean.match(/^(tenants\/[^/]+\/)(.+)$/);
+    if (tenantMatch) {
+      return tenantMatch[2].startsWith('public/') ? clean : `${tenantMatch[1]}public/${tenantMatch[2]}`;
+    }
+    return clean.startsWith('public/') ? clean : `public/${clean}`;
+  });
+
+  const cloudFile = await downloadCloudObjectBuffer([...new Set(cloudCandidates)]);
+  if (cloudFile) {
+    res.setHeader('Content-Type', cloudFile.contentType);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    return res.send(cloudFile.buffer);
+  }
+
+  return next();
 };
 
 router.get(

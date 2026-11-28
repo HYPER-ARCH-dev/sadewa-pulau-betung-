@@ -8,7 +8,7 @@ export const NotificationToast: React.FC = () => {
 
   return (
     <div
-      className="toast-container fixed bottom-5 right-5 z-[110] flex flex-col space-y-2.5 max-w-sm w-[calc(100vw-2.5rem)] sm:w-full pointer-events-none"
+      className="toast-container fixed top-24 sm:top-28 right-4 sm:right-6 z-[130] flex flex-col space-y-2.5 max-w-sm w-[calc(100vw-2rem)] sm:w-full pointer-events-none"
       aria-live="polite"
     >
       <AnimatePresence mode="popLayout">
@@ -43,7 +43,7 @@ export const NotificationToast: React.FC = () => {
             <motion.div
               key={toast.id}
               layout
-              initial={{ opacity: 0, y: 18, scale: 0.94 }}
+              initial={{ opacity: 0, y: -14, scale: 0.94 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, x: 32, scale: 0.94 }}
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
@@ -60,6 +60,7 @@ export const NotificationToast: React.FC = () => {
                     src={villageProfile.sadewaLogoUrl}
                     alt="Sadewa"
                     className="w-full h-full object-contain"
+                    referrerPolicy="no-referrer"
                   />
                 </motion.div>
               ) : (

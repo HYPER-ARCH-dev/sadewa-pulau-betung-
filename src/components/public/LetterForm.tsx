@@ -73,7 +73,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
   const [citizenBirthPlace, setCitizenBirthPlace] = useState('');
   const [citizenBirthDate, setCitizenBirthDate] = useState('');
   const [phone, setPhone] = useState('');
-  const [addressDusun, setAddressDusun] = useState('RT 01 Dusun Betung Indah');
+  const [addressDusun, setAddressDusun] = useState('RT 01 Dusun 1');
   const [selectedDusunId, setSelectedDusunId] = useState<string>('');
   const [selectedRwId, setSelectedRwId] = useState<string>('');
   const [selectedRtId, setSelectedRtId] = useState<string>('');
@@ -975,7 +975,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
       citizenNik: citizenNik.trim(),
       citizenNikMasked: maskedNik,
       phone: phone.trim() || '-',
-      addressDusun: addressDusun || 'Dusun Betung Indah',
+      addressDusun: addressDusun || 'Dusun 1',
       citizenGender: citizenGender || 'Laki-laki',
       citizenBirthPlace: citizenBirthPlace.trim() || '-',
       citizenBirthDate: citizenBirthDate || '-',
@@ -1113,15 +1113,15 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
       </div>
 
       {newTrackingCode ? (
-        <div className="bg-white rounded-3xl p-8 border border-emerald-300 shadow-xl text-center space-y-4 animate-in fade-in">
-          <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 border border-emerald-300 dark:border-emerald-800/80 shadow-xl text-center space-y-4 animate-in fade-in">
+          <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-8 h-8" />
           </div>
-          <h2 className="text-2xl font-bold text-slate-900">Permohonan Berhasil Diajukan!</h2>
-          <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Permohonan Berhasil Diajukan!</h2>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto">
             Permohonan Anda telah tersimpan di sistem pelayanan {villageProfile.villageName || 'Desa'}. Simpan kode resi berikut untuk memantau status secara berkala.
           </p>
-          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 inline-block font-mono text-xl sm:text-2xl font-black text-emerald-900 tracking-wider">
+          <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 inline-block font-mono text-xl sm:text-2xl font-black text-emerald-900 dark:text-emerald-300 tracking-wider tabular-nums">
             {newTrackingCode}
           </div>
           <div className="flex flex-col sm:flex-row justify-center items-center gap-3 pt-2">
@@ -1147,7 +1147,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                 `• *No. HP Pemohon* : ${submittedRequestMeta?.phone || '-'}\n` +
                 `• *Keperluan* : ${submittedRequestMeta?.notes || '-'}\n\n` +
                 `Silakan buka *Dashboard Admin SADEWA* untuk memeriksa berkas dan memproses penerbitan dokumen. Terima kasih.\n\n` +
-                `_Portal Resmi Pemerintah ${villageProfile.villageName || 'Desa Pulau Betung'}_`
+                `_Portal Resmi Pemerintah ${villageProfile.villageName || 'Desa'}_`
               )}
               target="_blank"
               rel="noopener noreferrer"
@@ -1158,24 +1158,24 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
             </a>
             <button
               onClick={() => setNewTrackingCode(null)}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200 cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
             >
               Ajukan Permohonan Lain
             </button>
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-sm space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-10 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">Formulir Permohonan Layanan Online</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">Formulir Permohonan Layanan Online</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Silakan lengkapi data permohonan dengan data yang valid.
               </p>
             </div>
             <button
               onClick={onBackToCatalog}
-              className="text-xs text-emerald-700 font-semibold hover:underline flex items-center space-x-1 cursor-pointer"
+              className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold hover:underline flex items-center space-x-1 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Kembali ke Katalog</span>
@@ -1185,10 +1185,10 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
           {/* Service Selector Grid */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">
+              <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
                 Pilih Jenis Surat ({services.length} Pilihan Tersedia):
               </label>
-              <span className="text-[11px] text-emerald-700 font-semibold hidden sm:inline">
+              <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold hidden sm:inline">
                 Pilih langsung di bawah ini
               </span>
             </div>
@@ -1211,26 +1211,26 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                     }}
                     className={`p-2 sm:p-2.5 rounded-xl border text-left transition-all relative flex flex-col justify-between min-h-[64px] cursor-pointer ${
                       isSelected
-                        ? 'bg-emerald-50/90 border-emerald-600 ring-2 ring-emerald-500/20 shadow-xs'
-                        : 'bg-white border-slate-200 hover:border-emerald-300 hover:bg-slate-50/70'
+                        ? 'bg-emerald-50/90 dark:bg-emerald-950/60 border-emerald-600 dark:border-emerald-500 ring-2 ring-emerald-500/20 shadow-xs'
+                        : 'bg-white dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 hover:border-emerald-300 dark:hover:border-emerald-600 hover:bg-slate-50/70 dark:hover:bg-slate-800'
                     }`}
                   >
                     {isNew && (
-                      <span className="absolute top-1 right-1 px-1 py-0.5 rounded text-[8px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200 leading-none">
+                      <span className="absolute top-1 right-1 px-1 py-0.5 rounded text-[8px] font-extrabold bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-700/70 leading-none">
                         Baru
                       </span>
                     )}
                     <div>
                       <div className="flex items-start space-x-1.5 mb-1 pr-3">
-                        <IconComponent className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${isSelected ? 'text-emerald-700' : iconColor}`} />
-                        <span className={`text-[11px] font-bold leading-snug line-clamp-2 ${isSelected ? 'text-emerald-950' : 'text-slate-800'}`}>
+                        <IconComponent className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${isSelected ? 'text-emerald-700 dark:text-emerald-400' : iconColor}`} />
+                        <span className={`text-[11px] font-bold leading-snug line-clamp-2 ${isSelected ? 'text-emerald-950 dark:text-emerald-100' : 'text-slate-800 dark:text-slate-200'}`}>
                           {s.name.replace('Surat Keterangan ', 'SK ').replace('Surat Pengantar ', 'SP ')}
                         </span>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between text-[9px] text-slate-500 mt-1 pt-1 border-t border-slate-100/80">
+                    <div className="flex items-center justify-between text-[9px] text-slate-500 dark:text-slate-400 mt-1 pt-1 border-t border-slate-100/80 dark:border-slate-700/70">
                       <span>{s.estimatedDays}</span>
-                      <span className="font-semibold text-emerald-700">{s.cost === 'Gratis' || s.cost === 'Gratis (Rp 0)' ? 'Gratis' : s.cost}</span>
+                      <span className="font-semibold text-emerald-700 dark:text-emerald-400">{s.cost === 'Gratis' || s.cost === 'Gratis (Rp 0)' ? 'Gratis' : s.cost}</span>
                     </div>
                   </button>
                 );
@@ -1240,12 +1240,12 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
 
           {/* Active Service Info Banner */}
           {activeService && (
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-100 text-xs text-emerald-900 space-y-2">
-              <div className="font-bold flex items-center justify-between">
+            <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-800/60 text-xs text-emerald-900 dark:text-emerald-100 space-y-2">
+              <div className="font-bold flex items-center justify-between gap-2">
                 <span>Persyaratan {activeService.name}:</span>
-                <span className="text-emerald-700 font-normal">Waktu pengerjaan: {activeService.estimatedDays}</span>
+                <span className="text-emerald-700 dark:text-emerald-400 font-normal shrink-0">Waktu pengerjaan: {activeService.estimatedDays}</span>
               </div>
-              <ul className="list-disc list-inside text-slate-600 space-y-0.5">
+              <ul className="list-disc list-inside text-slate-600 dark:text-slate-300 space-y-0.5">
                 {activeService.requirements.map((req, i) => (
                   <li key={i}>{req}</li>
                 ))}
@@ -1257,7 +1257,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
           <form onSubmit={handleFormSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nama Lengkap Pemohon (Sesuai KTP) *
                 </label>
                 <input
@@ -1266,12 +1266,12 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                   placeholder="Contoh: Hendri Saputra"
                   value={citizenName}
                   onChange={(e) => setCitizenName(e.target.value)}
-                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nomor Induk Kependudukan (NIK) *
                 </label>
                 <input
@@ -1281,28 +1281,28 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                   placeholder="16 digit NIK Anda"
                   value={citizenNik}
                   onChange={(e) => setCitizenNik(e.target.value)}
-                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-mono"
+                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-mono"
                 />
-                <span className="text-[10px] text-slate-400 mt-0.5 flex items-center space-x-1">
-                  <Lock className="w-3 h-3 text-emerald-600" />
+                <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 flex items-center space-x-1">
+                  <Lock className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                   <span>Data NIK dilindungi dan disamarkan di halaman publik.</span>
                 </span>
               </div>
             </div>
 
             {/* Demographic Fields */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                   Biodata Warga Pemohon
                 </span>
-                <span className="text-[10px] text-slate-500">Sesuai KTP / KK Asli</span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400">Sesuai KTP / KK Asli</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Jenis Kelamin *
                   </label>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -1312,7 +1312,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                       className={`py-2 px-2 rounded-xl text-xs font-medium border transition-all text-center cursor-pointer ${
                         citizenGender === 'Laki-laki'
                           ? 'bg-emerald-600 text-white border-emerald-600 font-bold shadow-xs'
-                          : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                          : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
                       }`}
                     >
                       Laki-laki
@@ -1323,7 +1323,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                       className={`py-2 px-2 rounded-xl text-xs font-medium border transition-all text-center cursor-pointer ${
                         citizenGender === 'Perempuan'
                           ? 'bg-emerald-600 text-white border-emerald-600 font-bold shadow-xs'
-                          : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                          : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
                       }`}
                     >
                       Perempuan
@@ -1332,21 +1332,21 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Tempat Lahir *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="Contoh: Pulau Betung"
+                    placeholder="Contoh: Kota / Desa Kelahiran"
                     value={citizenBirthPlace}
                     onChange={(e) => setCitizenBirthPlace(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Tanggal Lahir *
                   </label>
                   <input
@@ -1354,7 +1354,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                     required
                     value={citizenBirthDate}
                     onChange={(e) => setCitizenBirthDate(e.target.value)}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                   />
                 </div>
               </div>
@@ -1362,7 +1362,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nomor WhatsApp / HP Aktif *
                 </label>
                 <input
@@ -1371,12 +1371,12 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                   placeholder="08xxxxxxxxxx"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-mono"
+                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Wilayah Domisili (Dusun / RW / RT) *
                 </label>
                 {territories && territories.length > 0 ? (
@@ -1385,7 +1385,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                       <select
                         value={selectedDusunId}
                         onChange={(e) => handleDusunChange(e.target.value)}
-                        className="w-full text-xs px-2 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white truncate"
+                        className="w-full text-xs px-2 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white truncate"
                         title="Pilih Dusun"
                       >
                         {territories.filter((d) => d.isActive !== false).map((d) => (
@@ -1399,7 +1399,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                       <select
                         value={selectedRwId}
                         onChange={(e) => handleRwChange(e.target.value)}
-                        className="w-full text-xs px-2 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white truncate"
+                        className="w-full text-xs px-2 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white truncate"
                         title="Pilih RW"
                       >
                         {(territories.find((t) => t.id === selectedDusunId)?.rws || [])
@@ -1415,7 +1415,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                       <select
                         value={selectedRtId}
                         onChange={(e) => handleRtChange(e.target.value)}
-                        className="w-full text-xs px-2 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white truncate"
+                        className="w-full text-xs px-2 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white truncate"
                         title="Pilih RT"
                       >
                         {(territories.find((t) => t.id === selectedDusunId)?.rws?.find((r) => r.id === selectedRwId)?.rts || [])
@@ -1432,7 +1432,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                   <select
                     value={addressDusun}
                     onChange={(e) => setAddressDusun(e.target.value)}
-                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                   >
                     <option value="RT 01 Dusun 1">RT 01 Dusun 1</option>
                     <option value="RT 02 Dusun 1">RT 02 Dusun 1</option>
@@ -1442,8 +1442,8 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                     <option value="RT 06 Dusun 2">RT 06 Dusun 2</option>
                   </select>
                 )}
-                <span className="text-[10px] text-slate-500 mt-1 block">
-                  Tercatat: <strong className="text-slate-700">{addressDusun}</strong>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
+                  Tercatat: <strong className="text-slate-700 dark:text-slate-200">{addressDusun}</strong>
                 </span>
               </div>
             </div>
@@ -1451,36 +1451,36 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
             {/* SPORADIK SPECIFIC DYNAMIC FIELDS: Batas Tanah */}
             {activeService?.id === 'srv-sporadik' ? (
               <>
-                <div className="space-y-4 pt-4 border-t border-slate-200">
-                  <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">
+                <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+                  <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
                     Lokasi & Objek Tanah
                   </label>
                   <div className="space-y-2">
-                    <label className="block text-[11px] font-semibold text-slate-700">
+                    <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                       Alamat / Lokasi Spesifik Keberadaan Tanah *
                     </label>
                     <textarea
                       placeholder="Contoh: Jl. Poros Tani RT 04 Dusun II, Dekat Jembatan Kayu (atau lokasi bebas lainnya)"
                       value={extraFields.lokasi_tanah || ''}
                       onChange={(e) => setExtraFields({ ...extraFields, lokasi_tanah: e.target.value })}
-                      className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 min-h-[80px]"
+                      className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600 min-h-[80px]"
                       required
                     />
                   </div>
                 </div>
                 
-                <div className="space-y-4 pt-4 border-t border-slate-200">
+                <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">
+                        <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
                           Konfigurasi Batas Tanah & Patok
                         </label>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
                           {extraFields.sporadik_mode === 'gps' ? 'Mode GPS Patok' : 'Mode Manual'}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                         {extraFields.sporadik_mode === 'gps'
                           ? 'Otomatis mendeteksi 8 arah mata angin (Azimuth) & menghitung panjang batas (Haversine Formula) dari GPS HP.'
                           : 'Mode Manual deskriptif: tentukan arah mata angin, nama tetangga, dan panjang batas secara mandiri.'}
@@ -1488,7 +1488,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                     </div>
                     
                     {/* Toggle Manual / GPS */}
-                    <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0 self-start sm:self-auto shadow-xs">
+                    <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0 self-start sm:self-auto shadow-xs">
                       <button
                         type="button"
                         onClick={() => {
@@ -1499,11 +1499,11 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                         }}
                         className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                           extraFields.sporadik_mode === 'manual'
-                            ? 'bg-white text-emerald-900 shadow-xs border border-slate-200/60'
-                            : 'text-slate-600 hover:text-slate-900'
+                            ? 'bg-white dark:bg-slate-700 text-emerald-900 dark:text-white shadow-xs border border-slate-200/60 dark:border-slate-600'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
-                        <FileText className="w-3.5 h-3.5 text-slate-600" />
+                        <FileText className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
                         <span>Input Manual</span>
                       </button>
                       <button
@@ -1520,7 +1520,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                         className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                           extraFields.sporadik_mode !== 'manual'
                             ? 'bg-emerald-700 text-white shadow-xs'
-                            : 'text-slate-600 hover:text-slate-900'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
                         <Navigation className="w-3.5 h-3.5 text-emerald-300" />
@@ -1531,13 +1531,13 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
 
                   {/* GPS MODE CONTROLS & RADAR LOCK */}
                   {extraFields.sporadik_mode !== 'manual' && (
-                    <div className="p-3.5 bg-gradient-to-br from-emerald-50 via-teal-50 to-slate-50 border border-emerald-200/80 rounded-2xl space-y-3 shadow-xs">
-                      <div className="p-2.5 bg-white/90 rounded-xl border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="p-3.5 bg-gradient-to-br from-emerald-50 via-teal-50 to-slate-50 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800/60 rounded-2xl space-y-3 shadow-xs">
+                      <div className="p-2.5 bg-white/90 dark:bg-slate-800/90 rounded-xl border border-emerald-200 dark:border-emerald-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+                          <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
                           <div>
-                            <span className="text-[11px] font-bold text-slate-800 block">Metode Pengukuran Bidang:</span>
-                            <span className="text-[10px] text-slate-500">
+                            <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 block">Metode Pengukuran Bidang:</span>
+                            <span className="text-[10px] text-slate-500 dark:text-slate-400">
                               {extraFields.sporadik_method === 'full_wgs84'
                                 ? 'Perhitungan murni jarak & sudut koordinat satelit WGS84.'
                                 : 'Kombinasi koordinat WGS84 untuk letak/arah + Pita Ukur Fisik untuk presisi panjang batas.'}
@@ -1547,7 +1547,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                         <select
                           value={extraFields.sporadik_method || 'hybrid_wgs84'}
                           onChange={(e) => setExtraFields((prev) => ({ ...prev, sporadik_method: e.target.value }))}
-                          className="text-xs font-bold px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-900 focus:outline-none focus:ring-1.5 focus:ring-emerald-600 cursor-pointer"
+                          className="text-xs font-bold px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 focus:outline-none focus:ring-1.5 focus:ring-emerald-600 cursor-pointer"
                         >
                           <option value="hybrid_wgs84">Metode Hybrid (GPS WGS84 + Pita Ukur Fisik)</option>
                           <option value="full_wgs84">Full GNSS SADEWA Engine (Murni WGS84)</option>
@@ -1560,16 +1560,16 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                             <Crosshair className="w-4 h-4" />
                           </div>
                           <div>
-                            <h4 className="text-xs font-bold text-emerald-950 flex flex-wrap items-center gap-1.5">
+                            <h4 className="text-xs font-bold text-emerald-950 dark:text-emerald-100 flex flex-wrap items-center gap-1.5">
                               <span>Perekam Patok Lapangan (T1, T2, dst)</span>
                               {gpsAccuracy !== null && (
                                 <span
                                   className={`text-[9.5px] font-mono px-2 py-0.5 rounded-full border font-bold flex items-center gap-1 ${
                                     gpsAccuracy <= 3
-                                      ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                      ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
                                       : gpsAccuracy <= 7
-                                      ? 'bg-amber-100 text-amber-800 border-amber-300'
-                                      : 'bg-rose-100 text-rose-800 border-rose-300'
+                                      ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700'
+                                      : 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-700'
                                   }`}
                                 >
                                   <span className={`w-1.5 h-1.5 rounded-full ${
@@ -1579,7 +1579,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                                 </span>
                               )}
                             </h4>
-                            <p className="text-[10px] text-emerald-800/80">
+                            <p className="text-[10px] text-emerald-800/80 dark:text-emerald-300/80">
                               Berdirilah tepat di patok sudut tanah Anda lalu tekan tombol kunci lokasi.
                             </p>
                           </div>
@@ -1608,10 +1608,10 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                             <button
                               type="button"
                               onClick={handleRecalculateAllDistances}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-emerald-800 bg-white hover:bg-emerald-100/60 border border-emerald-300 rounded-xl transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-white dark:bg-slate-800 hover:bg-emerald-100/60 dark:hover:bg-slate-700 border border-emerald-300 dark:border-emerald-700 rounded-xl transition-colors cursor-pointer"
                               title="Hitung ulang otomatis jarak Haversine & arah mata angin 8 penjuru"
                             >
-                              <RefreshCw className="w-3 h-3 text-emerald-700" />
+                              <RefreshCw className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                               <span>Hitung Ulang</span>
                             </button>
                           )}
@@ -1619,12 +1619,12 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                       </div>
 
                       {/* Cara Kerja Info Box */}
-                      <div className="p-2.5 bg-white/80 rounded-xl border border-emerald-200/90 text-[11px] text-slate-700 space-y-1 shadow-2xs">
-                        <div className="flex items-center gap-1.5 font-bold text-emerald-900 text-xs">
-                          <BadgeCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      <div className="p-2.5 bg-white/80 dark:bg-slate-800/80 rounded-xl border border-emerald-200/90 dark:border-emerald-800/60 text-[11px] text-slate-700 dark:text-slate-300 space-y-1 shadow-2xs">
+                        <div className="flex items-center gap-1.5 font-bold text-emerald-900 dark:text-emerald-300 text-xs">
+                          <BadgeCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                           <span>Cara Kerja Pengukuran Lapangan:</span>
                         </div>
-                        <p className="text-[10.5px] leading-relaxed text-slate-600">
+                        <p className="text-[10.5px] leading-relaxed text-slate-600 dark:text-slate-300">
                           Saat Anda berjalan dari <strong>Patok T1 ➔ T2 ➔ T3</strong> (searah jarum jam), garis langkah yang Anda lewati adalah <strong>Pagar Sisi Batas</strong>. Tanah Anda berada di sebelah <strong>KANAN (dalam)</strong>, sedangkan <strong>Nama Tetangga / Jalan / Parit</strong> yang Anda input adalah yang berada di sebelah <strong>KIRI (luar seberang garis langkah)</strong>.
                         </p>
                       </div>
@@ -1827,31 +1827,31 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                       return (
                         <div
                           key={index}
-                          className="relative p-3.5 sm:p-4 bg-slate-50 hover:bg-slate-50/90 rounded-2xl border border-slate-200 space-y-3 transition-all shadow-xs"
+                          className="relative p-3.5 sm:p-4 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-50/90 dark:hover:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3 transition-all shadow-xs"
                         >
-                          <div className="flex items-center justify-between pb-2 border-b border-slate-200/80">
+                          <div className="flex items-center justify-between pb-2 border-b border-slate-200/80 dark:border-slate-700">
                             <div className="flex items-center gap-2">
                               <span className="w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-black flex items-center justify-center shadow-xs">
                                 {isGps ? `T${index + 1}` : index + 1}
                               </span>
                               <div>
                                 <div className="flex items-center gap-1.5">
-                                  <span className="text-xs font-bold text-slate-800">
+                                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
                                     {isGps ? `Titik Patok T${index + 1}` : `Batas #${index + 1}`}
                                   </span>
                                   {isGps && (
-                                    <span className="text-[10px] text-slate-500 font-medium">
+                                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
                                       (Menuju Patok {nextPointLabel})
                                     </span>
                                   )}
                                 </div>
                                 {isGps && (boundary.lat !== undefined && boundary.lat !== '') && (
                                   <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                    <span className="text-[9.5px] font-mono text-emerald-700 font-semibold flex items-center gap-1">
+                                    <span className="text-[9.5px] font-mono text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
                                       <span>Lat: {boundary.lat}, Lng: {boundary.lng}</span>
                                     </span>
                                     {boundary.accuracy !== undefined && (
-                                      <span className="text-[8.5px] font-mono px-1.5 py-0.2 rounded border font-semibold bg-emerald-50 text-emerald-700 border-emerald-300">
+                                      <span className="text-[8.5px] font-mono px-1.5 py-0.2 rounded border font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700">
                                         GPS ±{boundary.accuracy}m
                                       </span>
                                     )}
@@ -1866,12 +1866,12 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                                   type="button"
                                   onClick={() => handleRecordGpsPoint(index)}
                                   disabled={isLocatingGps}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[10.5px] font-bold text-emerald-800 bg-emerald-100/80 hover:bg-emerald-200/80 border border-emerald-300 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[10.5px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-950/70 hover:bg-emerald-200/80 dark:hover:bg-emerald-900/70 border border-emerald-300 dark:border-emerald-700 rounded-lg transition-colors cursor-pointer disabled:opacity-50"
                                 >
                                   {isLocatingGps && locatingIndex === index ? (
-                                    <RefreshCw className="w-3 h-3 animate-spin text-emerald-700" />
+                                    <RefreshCw className="w-3 h-3 animate-spin text-emerald-700 dark:text-emerald-400" />
                                   ) : (
-                                    <MapPin className="w-3 h-3 text-emerald-700" />
+                                    <MapPin className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                                   )}
                                   <span>{isLocatingGps && locatingIndex === index ? 'Mengunci...' : 'Ambil GPS Titik Ini'}</span>
                                 </button>
@@ -1880,7 +1880,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                               <button
                                 type="button"
                                 onClick={() => handleRemoveBoundary(index)}
-                                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                                 <span className="hidden sm:inline">Hapus</span>
@@ -1891,13 +1891,13 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                             <div>
                               <div className="flex items-center justify-between mb-1">
-                                <label className="block text-[10px] font-semibold text-slate-600">
+                                <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-400">
                                   Arah Sisi Batas
                                 </label>
                               </div>
                               <input
                                 placeholder="Contoh: Utara / Barat Laut"
-                                className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-1.5 focus:ring-emerald-600 bg-white font-medium text-slate-800 placeholder:text-slate-400"
+                                className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-1.5 focus:ring-emerald-600 bg-white dark:bg-slate-900 font-medium text-slate-800 dark:text-white placeholder:text-slate-400"
                                 value={boundary.direction || ''}
                                 onChange={(e) => handleUpdateBoundary(index, 'direction', e.target.value)}
                               />
@@ -1905,14 +1905,14 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
 
                             <div>
                               <div className="flex items-center justify-between mb-1">
-                                <label className="block text-[10px] font-semibold text-slate-600">
+                                <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-400">
                                   Panjang Sisi (Meter)
                                 </label>
                               </div>
                               <input
                                 type="text"
                                 placeholder="Panjang (Meter)"
-                                className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-1.5 focus:ring-emerald-600 bg-white font-mono text-slate-800 placeholder:text-slate-400"
+                                className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-1.5 focus:ring-emerald-600 bg-white dark:bg-slate-900 font-mono text-slate-800 dark:text-white placeholder:text-slate-400"
                                 value={boundary.length ?? boundary.panjang ?? ''}
                                 onChange={(e) => handleUpdateBoundary(index, 'length', e.target.value)}
                               />
@@ -1921,13 +1921,13 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                             {isGps ? (
                               <div>
                                 <div className="flex items-center justify-between mb-1">
-                                  <label className="block text-[10px] font-semibold text-slate-600">
+                                  <label className="block text-[10px] font-semibold text-slate-600 dark:text-slate-400">
                                     Koordinat Patok T{index + 1}
                                   </label>
                                 </div>
                                 <input
                                   placeholder="-1.642100, 103.385100"
-                                  className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-1.5 focus:ring-emerald-600 bg-white font-mono text-slate-800 placeholder:text-slate-400"
+                                  className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-1.5 focus:ring-emerald-600 bg-white dark:bg-slate-900 font-mono text-slate-800 dark:text-white placeholder:text-slate-400"
                                   value={getCoordinateDisplayValue(boundary)}
                                   onChange={(e) => handleCoordinateChange(index, e.target.value)}
                                   onBlur={(e) => handleCoordinateBlur(index, e.target.value)}
@@ -1939,18 +1939,18 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                           </div>
 
                           <div className="space-y-1.5 pt-1">
-                            <label className="block text-[10.5px] font-bold text-slate-700">
+                            <label className="block text-[10.5px] font-bold text-slate-700 dark:text-slate-300">
                               Nama Tetangga / Perbatasan Sisi Ini *
                             </label>
                             <input
                               placeholder="Nama Pemilik Tanah Tetangga (Contoh: Bapak Ruslan)"
-                              className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-1.5 focus:ring-emerald-600 bg-white font-medium text-slate-800 placeholder:text-slate-400"
+                              className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-1.5 focus:ring-emerald-600 bg-white dark:bg-slate-900 font-medium text-slate-800 dark:text-white placeholder:text-slate-400"
                               value={boundary.neighbor || ''}
                               onChange={(e) => handleUpdateBoundary(index, 'neighbor', e.target.value)}
                             />
 
                             <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                              <span className="text-[10px] text-slate-500 font-medium mr-0.5">Pilihan Cepat:</span>
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium mr-0.5">Pilihan Cepat:</span>
                               {NEIGHBOR_QUICK_PRESETS.map((preset) => (
                                 <button
                                   key={preset}
@@ -1959,7 +1959,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                                   className={`px-2 py-0.5 text-[10px] font-semibold rounded-lg border transition-all cursor-pointer ${
                                     boundary.neighbor === preset
                                       ? 'bg-emerald-600 text-white border-emerald-700'
-                                      : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'
+                                      : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
                                   }`}
                                 >
                                   + {preset}
@@ -1972,11 +1972,11 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                     })}
 
                     {getBoundaries().length === 0 && (
-                      <div className="p-6 border-2 border-dashed border-emerald-300 rounded-2xl text-center bg-gradient-to-b from-emerald-50/70 to-slate-50 space-y-3">
-                        <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto shadow-2xs">
+                      <div className="p-6 border-2 border-dashed border-emerald-300 dark:border-emerald-700/80 rounded-2xl text-center bg-gradient-to-b from-emerald-50/70 to-slate-50 dark:from-emerald-950/30 dark:to-slate-900 space-y-3">
+                        <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mx-auto shadow-2xs">
                           <MapPin className="w-6 h-6" />
                         </div>
-                        <p className="text-xs font-bold text-slate-800">
+                        <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
                           {extraFields.sporadik_mode !== 'manual' ? 'Siap Merekam Titik Patok GPS Lapangan' : 'Belum Ada Batas Tanah'}
                         </p>
                         <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -1994,9 +1994,9 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                           <button
                             type="button"
                             onClick={handleCreateDefaultFourCorners}
-                            className="px-3.5 py-2.5 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer"
+                            className="px-3.5 py-2.5 bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 rounded-xl text-xs font-bold shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer"
                           >
-                            <BadgeCheck className="w-3.5 h-3.5 text-emerald-600" />
+                            <BadgeCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                             <span>⚡ Buat Template 4 Sudut</span>
                           </button>
                         </div>
@@ -2019,7 +2019,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                       <button
                         type="button"
                         onClick={handleAddBoundary}
-                        className="w-full sm:w-auto py-2.5 px-4 border-2 border-dashed border-emerald-300 hover:border-emerald-400 rounded-xl text-emerald-700 text-xs font-bold hover:bg-emerald-50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="w-full sm:w-auto py-2.5 px-4 border-2 border-dashed border-emerald-300 dark:border-emerald-700 hover:border-emerald-400 rounded-xl text-emerald-700 dark:text-emerald-400 text-xs font-bold hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <span>+ Tambah Batas Sisi Baru</span>
                       </button>
@@ -2030,17 +2030,17 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
             ) : activeService?.id === 'srv-ahli-waris' ? (
               <>
                 {/* Pewaris Info */}
-                <div className="space-y-4 pt-4 border-t border-slate-200">
+                <div className="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
                   <div className="flex items-center gap-2 mb-2">
-                    <UserCheck className="w-4 h-4 text-rose-600" />
-                    <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                    <UserCheck className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                    <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
                       Identitas Pewaris / Almarhum
                     </h4>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold text-slate-700 uppercase">
+                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase">
                         Nama Lengkap Pewaris *
                       </label>
                       <input
@@ -2049,12 +2049,12 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                         placeholder="Contoh: Almarhum Sudirman Bin Sanusi"
                         value={extraFields.deceased_name || ''}
                         onChange={(e) => setExtraFields({ ...extraFields, deceased_name: e.target.value })}
-                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 bg-white"
+                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400"
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold text-slate-700 uppercase">
+                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase">
                         NIK Pewaris (16 Digit) *
                       </label>
                       <input
@@ -2064,12 +2064,12 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                         placeholder="Contoh: 1504011212800001"
                         value={extraFields.nik_pewaris || ''}
                         onChange={(e) => setExtraFields({ ...extraFields, nik_pewaris: e.target.value.replace(/[^0-9]/g, '') })}
-                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-mono"
+                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 font-mono"
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold text-slate-700 uppercase">
+                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase">
                         Tanggal Meninggal Dunia *
                       </label>
                       <input
@@ -2077,12 +2077,12 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                         required
                         value={extraFields.tanggal_meninggal_pewaris || ''}
                         onChange={(e) => setExtraFields({ ...extraFields, tanggal_meninggal_pewaris: e.target.value })}
-                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 bg-white"
+                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold text-slate-700 uppercase">
+                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase">
                         Tempat Meninggal Dunia *
                       </label>
                       <input
@@ -2091,17 +2091,17 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                         placeholder="Contoh: RSUD Jambi"
                         value={extraFields.tempat_meninggal_pewaris || ''}
                         onChange={(e) => setExtraFields({ ...extraFields, tempat_meninggal_pewaris: e.target.value })}
-                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 bg-white"
+                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* Heirs Repeater */}
-                <div className="space-y-4 pt-5 border-t border-slate-200">
+                <div className="space-y-4 pt-5 border-t border-slate-200 dark:border-slate-800">
                   <div className="flex items-center gap-2 mb-2">
-                    <Users className="w-4 h-4 text-emerald-600" />
-                    <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                    <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
                       Daftar Ahli Waris Terdaftar
                     </h4>
                   </div>
@@ -2110,17 +2110,17 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                     {heirs.map((heir, idx) => (
                       <div
                         key={idx}
-                        className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3 relative"
+                        className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 space-y-3 relative"
                       >
-                        <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                          <span className="text-xs font-black text-emerald-700 font-mono">
+                        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
+                          <span className="text-xs font-black text-emerald-700 dark:text-emerald-400 font-mono">
                             # {idx + 1} AHLI WARIS
                           </span>
                           {heirs.length > 1 && (
                             <button
                               type="button"
                               onClick={() => setHeirs(heirs.filter((_, itemIdx) => itemIdx !== idx))}
-                              className="inline-flex items-center gap-1 text-[10px] font-bold text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg px-2 py-1 transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 text-[10px] font-bold text-red-600 dark:text-red-400 hover:text-red-800 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 border border-red-200 dark:border-red-800 rounded-lg px-2 py-1 transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-3 h-3" />
                               <span>Hapus</span>
@@ -2130,7 +2130,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                           <div className="space-y-1">
-                            <label className="block text-[10px] font-bold text-slate-600 uppercase">
+                            <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase">
                               Nama Lengkap *
                             </label>
                             <input
@@ -2142,12 +2142,12 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                                 updated[idx].name = e.target.value;
                                 setHeirs(updated);
                               }}
-                              className="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                              className="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
                             />
                           </div>
 
                           <div className="space-y-1">
-                            <label className="block text-[10px] font-bold text-slate-600 uppercase">
+                            <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase">
                               NIK *
                             </label>
                             <input
@@ -2160,12 +2160,12 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                                 updated[idx].nik = e.target.value.replace(/[^0-9]/g, '');
                                 setHeirs(updated);
                               }}
-                              className="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono"
+                              className="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono"
                             />
                           </div>
 
                           <div className="space-y-1">
-                            <label className="block text-[10px] font-bold text-slate-600 uppercase">
+                            <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase">
                               Tempat & Tanggal Lahir *
                             </label>
                             <input
@@ -2177,12 +2177,12 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                                 updated[idx].birthPlaceDate = e.target.value;
                                 setHeirs(updated);
                               }}
-                              className="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                              className="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
                             />
                           </div>
 
                           <div className="space-y-1">
-                            <label className="block text-[10px] font-bold text-slate-600 uppercase">
+                            <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase">
                               Hubungan Keluarga *
                             </label>
                             <input
@@ -2194,7 +2194,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                                 updated[idx].relationship = e.target.value;
                                 setHeirs(updated);
                               }}
-                              className="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 bg-white"
+                              className="w-full text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
                             />
                           </div>
                         </div>
@@ -2204,7 +2204,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                     <button
                       type="button"
                       onClick={() => setHeirs([...heirs, { name: '', nik: '', birthPlaceDate: '', relationship: '', status: 'Hidup' }])}
-                      className="w-full py-3 px-4 border-2 border-dashed border-emerald-300 hover:border-emerald-400 rounded-2xl text-emerald-700 text-xs font-bold hover:bg-emerald-50/50 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full py-3 px-4 border-2 border-dashed border-emerald-300 dark:border-emerald-700 hover:border-emerald-400 rounded-2xl text-emerald-700 dark:text-emerald-400 text-xs font-bold hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 transition-all flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Tambah Ahli Waris</span>
@@ -2213,94 +2213,94 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                 </div>
 
                 {/* Upload Heirs Attachments */}
-                <div className="space-y-4 pt-5 border-t border-slate-200">
+                <div className="space-y-4 pt-5 border-t border-slate-200 dark:border-slate-800">
                   <div className="flex items-center gap-2 mb-2">
-                    <FileUp className="w-4 h-4 text-sky-600" />
-                    <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                      Unggah Berkas Persyaratan (Supabase Storage)
+                    <FileUp className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                    <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
+                      Unggah Berkas Persyaratan
                     </h4>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {/* 1. KTP & KK Ahli Waris */}
-                    <div className="border border-slate-200 rounded-2xl p-4 bg-white shadow-3xs flex flex-col justify-between space-y-3">
+                    <div className="border border-slate-200 dark:border-slate-700 rounded-2xl p-4 bg-white dark:bg-slate-800/60 shadow-3xs flex flex-col justify-between space-y-3">
                       <div>
-                        <span className="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wider">Persyaratan 1</span>
-                        <h5 className="text-xs font-bold text-slate-800 mt-1">KTP & KK Ahli Waris</h5>
+                        <span className="text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Persyaratan 1</span>
+                        <h5 className="text-xs font-bold text-slate-800 dark:text-slate-100 mt-1">KTP & KK Ahli Waris</h5>
                       </div>
                       
                       <div className="relative mt-2">
                         {heirsKtpKkUrl ? (
-                          <div className="p-2 border border-emerald-200 rounded-xl bg-emerald-50/50 flex items-center justify-between text-[11px]">
-                            <span className="font-semibold text-emerald-800 truncate">Selesai Diunggah</span>
-                            <button type="button" onClick={() => setHeirsKtpKkUrl('')} className="text-[10px] text-red-600 font-bold hover:underline shrink-0">Ganti</button>
+                          <div className="p-2 border border-emerald-200 dark:border-emerald-800 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/50 flex items-center justify-between text-[11px]">
+                            <span className="font-semibold text-emerald-800 dark:text-emerald-300 truncate">Selesai Diunggah</span>
+                            <button type="button" onClick={() => setHeirsKtpKkUrl('')} className="text-[10px] text-red-600 dark:text-red-400 font-bold hover:underline shrink-0 cursor-pointer">Ganti</button>
                           </div>
                         ) : (
-                          <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-emerald-400 rounded-xl bg-slate-50/30 cursor-pointer text-center">
+                          <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 dark:border-slate-600 hover:border-emerald-400 rounded-xl bg-slate-50/30 dark:bg-slate-900/50 cursor-pointer text-center">
                             <FileUp className="w-5 h-5 text-slate-400 mb-1" />
-                            <span className="text-[10px] font-bold text-slate-700">Pilih Berkas</span>
-                            <input type="file" accept="image/*,application/pdf" onChange={handleHeirsKtpKkSelect} className="hidden text-slate-950 font-medium bg-white placeholder:text-slate-400" />
+                            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">Pilih Berkas</span>
+                            <input type="file" accept="image/*,application/pdf" onChange={handleHeirsKtpKkSelect} className="hidden" />
                           </label>
                         )}
-                        {isUploadingHeirsKtpKk && <div className="absolute inset-0 bg-white/80 rounded-xl flex items-center justify-center text-[10px] font-bold">Mengunggah...</div>}
+                        {isUploadingHeirsKtpKk && <div className="absolute inset-0 bg-white/80 dark:bg-slate-900/85 rounded-xl flex items-center justify-center text-[10px] font-bold text-slate-800 dark:text-slate-200">Mengunggah...</div>}
                       </div>
                     </div>
 
                     {/* 2. Surat Kematian */}
-                    <div className="border border-slate-200 rounded-2xl p-4 bg-white shadow-3xs flex flex-col justify-between space-y-3">
+                    <div className="border border-slate-200 dark:border-slate-700 rounded-2xl p-4 bg-white dark:bg-slate-800/60 shadow-3xs flex flex-col justify-between space-y-3">
                       <div>
-                        <span className="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wider">Persyaratan 2</span>
-                        <h5 className="text-xs font-bold text-slate-800 mt-1">Surat Kematian Pewaris</h5>
+                        <span className="text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Persyaratan 2</span>
+                        <h5 className="text-xs font-bold text-slate-800 dark:text-slate-100 mt-1">Surat Kematian Pewaris</h5>
                       </div>
                       
                       <div className="relative mt-2">
                         {deathCertUrl ? (
-                          <div className="p-2 border border-emerald-200 rounded-xl bg-emerald-50/50 flex items-center justify-between text-[11px]">
-                            <span className="font-semibold text-emerald-800 truncate">Selesai Diunggah</span>
-                            <button type="button" onClick={() => setDeathCertUrl('')} className="text-[10px] text-red-600 font-bold hover:underline shrink-0">Ganti</button>
+                          <div className="p-2 border border-emerald-200 dark:border-emerald-800 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/50 flex items-center justify-between text-[11px]">
+                            <span className="font-semibold text-emerald-800 dark:text-emerald-300 truncate">Selesai Diunggah</span>
+                            <button type="button" onClick={() => setDeathCertUrl('')} className="text-[10px] text-red-600 dark:text-red-400 font-bold hover:underline shrink-0 cursor-pointer">Ganti</button>
                           </div>
                         ) : (
-                          <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-emerald-400 rounded-xl bg-slate-50/30 cursor-pointer text-center">
+                          <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 dark:border-slate-600 hover:border-emerald-400 rounded-xl bg-slate-50/30 dark:bg-slate-900/50 cursor-pointer text-center">
                             <FileUp className="w-5 h-5 text-slate-400 mb-1" />
-                            <span className="text-[10px] font-bold text-slate-700">Pilih Berkas</span>
-                            <input type="file" accept="image/*,application/pdf" onChange={handleDeathCertSelect} className="hidden text-slate-950 font-medium bg-white placeholder:text-slate-400" />
+                            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">Pilih Berkas</span>
+                            <input type="file" accept="image/*,application/pdf" onChange={handleDeathCertSelect} className="hidden" />
                           </label>
                         )}
-                        {isUploadingDeathCert && <div className="absolute inset-0 bg-white/80 rounded-xl flex items-center justify-center text-[10px] font-bold">Mengunggah...</div>}
+                        {isUploadingDeathCert && <div className="absolute inset-0 bg-white/80 dark:bg-slate-900/85 rounded-xl flex items-center justify-center text-[10px] font-bold text-slate-800 dark:text-slate-200">Mengunggah...</div>}
                       </div>
                     </div>
 
                     {/* 3. Buku Nikah */}
-                    <div className="border border-slate-200 rounded-2xl p-4 bg-white shadow-3xs flex flex-col justify-between space-y-3">
+                    <div className="border border-slate-200 dark:border-slate-700 rounded-2xl p-4 bg-white dark:bg-slate-800/60 shadow-3xs flex flex-col justify-between space-y-3">
                       <div>
-                        <span className="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wider">Persyaratan 3</span>
-                        <h5 className="text-xs font-bold text-slate-800 mt-1">Buku Nikah Pewaris</h5>
+                        <span className="text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Persyaratan 3</span>
+                        <h5 className="text-xs font-bold text-slate-800 dark:text-slate-100 mt-1">Buku Nikah Pewaris</h5>
                       </div>
                       
                       <div className="relative mt-2">
                         {marriageBookUrl ? (
-                          <div className="p-2 border border-emerald-200 rounded-xl bg-emerald-50/50 flex items-center justify-between text-[11px]">
-                            <span className="font-semibold text-emerald-800 truncate">Selesai Diunggah</span>
-                            <button type="button" onClick={() => setMarriageBookUrl('')} className="text-[10px] text-red-600 font-bold hover:underline shrink-0">Ganti</button>
+                          <div className="p-2 border border-emerald-200 dark:border-emerald-800 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/50 flex items-center justify-between text-[11px]">
+                            <span className="font-semibold text-emerald-800 dark:text-emerald-300 truncate">Selesai Diunggah</span>
+                            <button type="button" onClick={() => setMarriageBookUrl('')} className="text-[10px] text-red-600 dark:text-red-400 font-bold hover:underline shrink-0 cursor-pointer">Ganti</button>
                           </div>
                         ) : (
-                          <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-emerald-400 rounded-xl bg-slate-50/30 cursor-pointer text-center">
+                          <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 dark:border-slate-600 hover:border-emerald-400 rounded-xl bg-slate-50/30 dark:bg-slate-900/50 cursor-pointer text-center">
                             <FileUp className="w-5 h-5 text-slate-400 mb-1" />
-                            <span className="text-[10px] font-bold text-slate-700">Pilih Berkas</span>
-                            <input type="file" accept="image/*,application/pdf" onChange={handleMarriageBookSelect} className="hidden text-slate-950 font-medium bg-white placeholder:text-slate-400" />
+                            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">Pilih Berkas</span>
+                            <input type="file" accept="image/*,application/pdf" onChange={handleMarriageBookSelect} className="hidden" />
                           </label>
                         )}
-                        {isUploadingMarriageBook && <div className="absolute inset-0 bg-white/80 rounded-xl flex items-center justify-center text-[10px] font-bold">Mengunggah...</div>}
+                        {isUploadingMarriageBook && <div className="absolute inset-0 bg-white/80 dark:bg-slate-900/85 rounded-xl flex items-center justify-center text-[10px] font-bold text-slate-800 dark:text-slate-200">Mengunggah...</div>}
                       </div>
                     </div>
                   </div>
                 </div>
               </>
             ) : (
-              <div className="grid grid-cols-1 gap-5 pt-4 border-t border-slate-100">
+              <div className="grid grid-cols-1 gap-5 pt-4 border-t border-slate-100 dark:border-slate-800">
                 {activeService?.requiredFields?.map((field) => (
                   <div key={field.id} className="space-y-1.5">
-                    <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-tight">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-tight">
                       {field.label} {field.required && <span className="text-rose-500">*</span>}
                     </label>
                     {field.type === 'textarea' ? (
@@ -2309,14 +2309,14 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                         onChange={(e) => setExtraFields({ ...extraFields, [field.id]: e.target.value })}
                         placeholder={field.helper || `Masukkan ${field.label}...`}
                         required={field.required}
-                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 min-h-[100px] bg-slate-50/30"
+                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 min-h-[100px] bg-slate-50/30 dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400"
                       />
                     ) : field.type === 'select' ? (
                       <select
                         value={extraFields[field.id] || ''}
                         onChange={(e) => setExtraFields({ ...extraFields, [field.id]: e.target.value })}
                         required={field.required}
-                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
+                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                       >
                         <option value="">-- Pilih {field.label} --</option>
                         {field.options?.map((opt) => (
@@ -2330,7 +2330,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                         onChange={(e) => setExtraFields({ ...extraFields, [field.id]: e.target.value })}
                         placeholder={field.helper || `Masukkan ${field.label}...`}
                         required={field.required}
-                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 bg-white"
+                        className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400"
                       />
                     )}
                   </div>
@@ -2340,54 +2340,54 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
 
             {/* Standard KTP and Document Attachments */}
             {activeService?.id !== 'srv-ahli-waris' && (
-              <div className="pt-2 border-t border-slate-200 space-y-4">
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-4">
                 <div>
-                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                    <FileUp className="w-4 h-4 text-emerald-600" />
+                  <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+                    <FileUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     <span>Unggah Dokumen KTP & Persyaratan</span>
                   </h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                     Foto dokumen KTP & KK otomatis dioptimalkan di peramban agar ringan tanpa mengurangi keterbacaan teks NIK dan alamat.
                   </p>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Foto / Scan KTP Pemohon (Wajib) <span className="text-rose-500">*</span>
                   </label>
 
                   {!ktpFile && !ktpAttachmentUrl ? (
-                    <label className="border-2 border-dashed border-slate-300 hover:border-emerald-500 hover:bg-emerald-50/30 rounded-2xl p-4 flex flex-col items-center justify-center cursor-pointer transition-colors text-center group">
+                    <label className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/30 rounded-2xl p-4 flex flex-col items-center justify-center cursor-pointer transition-colors text-center group">
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/jpg,image/webp,application/pdf"
                         onChange={handleKtpSelect}
-                        className="hidden text-slate-950 font-medium bg-white placeholder:text-slate-400"
+                        className="hidden"
                         required={!ktpAttachmentUrl}
                       />
-                      <div className="w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-emerald-100 text-slate-500 group-hover:text-emerald-700 flex items-center justify-center transition-colors mb-2">
+                      <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 group-hover:bg-emerald-100 dark:group-hover:bg-emerald-950/60 text-slate-500 dark:text-slate-400 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 flex items-center justify-center transition-colors mb-2">
                         <Upload className="w-5 h-5" />
                       </div>
-                      <span className="text-xs font-bold text-slate-800 group-hover:text-emerald-900">Pilih atau Tarik Berkas KTP</span>
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-emerald-900 dark:group-hover:text-emerald-300">Pilih atau Tarik Berkas KTP</span>
                     </label>
                   ) : (
-                    <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3 truncate">
                         {ktpPreviewUrl ? (
-                          <div className="relative group w-16 h-12 rounded-lg overflow-hidden border border-slate-300 bg-slate-200 shrink-0">
+                          <div className="relative group w-16 h-12 rounded-lg overflow-hidden border border-slate-300 dark:border-slate-600 bg-slate-200 dark:bg-slate-700 shrink-0">
                             <img src={ktpPreviewUrl} alt="Pratinjau KTP" className="w-full h-full object-cover" />
                           </div>
                         ) : (
-                          <div className="w-12 h-12 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+                          <div className="w-12 h-12 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 flex items-center justify-center shrink-0">
                             <FileText className="w-6 h-6" />
                           </div>
                         )}
                         <div className="truncate">
-                          <strong className="text-xs font-bold text-slate-800 line-clamp-1">{ktpFile?.name || 'KTP Terlampir'}</strong>
+                          <strong className="text-xs font-bold text-slate-800 dark:text-slate-100 line-clamp-1">{ktpFile?.name || 'KTP Terlampir'}</strong>
                           {isUploadingKtp ? (
-                            <span className="text-[10px] text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full font-bold">Mengompresi...</span>
+                            <span className="text-[10px] text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/70 px-2 py-0.5 rounded-full font-bold">Mengompresi...</span>
                           ) : (
-                            <span className="text-[10px] text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full font-bold">Siap Kirim</span>
+                            <span className="text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/70 px-2 py-0.5 rounded-full font-bold">Siap Kirim</span>
                           )}
                         </div>
                       </div>
@@ -2396,43 +2396,43 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                           type="button"
                           onClick={handleAnalyzeKtp}
                           disabled={isAnalyzingKtp || !ktpPreviewUrl}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 hover:bg-emerald-200 disabled:opacity-50 text-xs font-bold transition-all border border-emerald-200 flex items-center gap-1.5 cursor-pointer shadow-sm"
+                          className="px-3 py-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-200 dark:hover:bg-emerald-900/70 disabled:opacity-50 text-xs font-bold transition-all border border-emerald-200 dark:border-emerald-700 flex items-center gap-1.5 cursor-pointer shadow-sm"
                           title="Gunakan AI Panjul untuk membaca data KTP"
                         >
                           {isAnalyzingKtp ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
                           <span>Isi via AI</span>
                         </button>
-                        <button type="button" onClick={handleRemoveKtp} className="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer">Ganti File</button>
+                        <button type="button" onClick={handleRemoveKtp} className="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-xs font-semibold cursor-pointer">Ganti File</button>
                       </div>
                     </div>
                   )}
-                  {ktpUploadError && <p className="text-[11px] text-rose-600 font-medium">{ktpUploadError}</p>}
+                  {ktpUploadError && <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">{ktpUploadError}</p>}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Lampiran Dokumen Pendukung (KK / Pengantar) - Opsional
                   </label>
 
                   {!supportFile && !fileAttachmentUrl ? (
-                    <label className="border border-dashed border-slate-300 hover:border-emerald-400 hover:bg-emerald-50/20 rounded-xl p-3 flex items-center justify-between cursor-pointer">
-                      <input type="file" accept="image/jpeg,image/png,image/jpg,image/webp,application/pdf" onChange={handleSupportSelect} className="hidden text-slate-950 font-medium bg-white placeholder:text-slate-400" />
-                      <div className="flex items-center gap-2"><Upload className="w-4 h-4 text-slate-400" /><span className="text-xs text-slate-600">Pilih berkas pendukung</span></div>
+                    <label className="border border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-400 hover:bg-emerald-50/20 dark:hover:bg-emerald-950/20 rounded-xl p-3 flex items-center justify-between cursor-pointer">
+                      <input type="file" accept="image/jpeg,image/png,image/jpg,image/webp,application/pdf" onChange={handleSupportSelect} className="hidden" />
+                      <div className="flex items-center gap-2"><Upload className="w-4 h-4 text-slate-400" /><span className="text-xs text-slate-600 dark:text-slate-300">Pilih berkas pendukung</span></div>
                     </label>
                   ) : (
-                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
-                      <span className="text-xs font-semibold truncate">{supportFile?.name || 'Dokumen Pendukung'}</span>
-                      <button type="button" onClick={handleRemoveSupport} className="text-xs font-semibold text-rose-600 cursor-pointer">Hapus</button>
+                    <div className="p-3 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">{supportFile?.name || 'Dokumen Pendukung'}</span>
+                      <button type="button" onClick={handleRemoveSupport} className="text-xs font-semibold text-rose-600 dark:text-rose-400 cursor-pointer">Hapus</button>
                     </div>
                   )}
-                  {supportUploadError && <p className="text-[11px] text-rose-600 font-medium">{supportUploadError}</p>}
+                  {supportUploadError && <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">{supportUploadError}</p>}
                 </div>
               </div>
             )}
 
             {/* Purpose Choice */}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Tujuan / Kegunaan Permohonan Surat *
               </label>
               <div className="space-y-2">
@@ -2447,7 +2447,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                       setNotes(customPurpose);
                     }
                   }}
-                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white"
+                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                 >
                   <option value="Perizinan Usaha Mikro & Kecil (IUMK) / Izin Usaha Tempat">1. Perizinan Usaha Mikro & Kecil (IUMK) / Izin Usaha Tempat</option>
                   <option value="Permohonan Izin Mendirikan Bangunan (IMB / PBG) & Penggunaan Lahan">2. Permohonan Izin Mendirikan Bangunan (IMB / PBG) & Penggunaan Lahan</option>
@@ -2467,7 +2467,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                       setCustomPurpose(e.target.value);
                       setNotes(e.target.value);
                     }}
-                    className="w-full text-xs px-3.5 py-2 rounded-xl border border-slate-300 bg-white"
+                    className="w-full text-xs px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400"
                   />
                 )}
               </div>
@@ -2475,7 +2475,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
 
             {/* Consent Agreement */}
             <div className="pt-2">
-              <label className="flex items-start space-x-2 text-xs text-slate-600 cursor-pointer">
+              <label className="flex items-start space-x-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isAgreed}
@@ -2494,7 +2494,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
               <button
                 type="button"
                 onClick={handleOpenDraftPreview}
-                className="flex-1 py-3 rounded-xl border border-emerald-600 text-emerald-700 hover:bg-emerald-50 font-bold text-xs sm:text-sm transition-all flex items-center justify-center space-x-2 cursor-pointer shadow-sm"
+                className="flex-1 py-3 rounded-xl border border-emerald-600 dark:border-emerald-500 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 font-bold text-xs sm:text-sm transition-all flex items-center justify-center space-x-2 cursor-pointer shadow-sm"
               >
                 <Eye className="w-4 h-4" />
                 <span>Pratinjau Format Surat (Draft)</span>

@@ -400,6 +400,15 @@ export function getLetterFormatConfig(serviceNameOrId: string = ''): LetterForma
   if (q.includes('provinsi') || q.includes('hibah')) {
     return LETTER_FORMAT_CONFIGS.find((c) => c.id === 'srv-rec-provinsi')!;
   }
+  if (
+    q.includes('belum menikah') ||
+    q.includes('belum pernah menikah') ||
+    q.includes('belum nikah') ||
+    q.includes('belum kawin') ||
+    q.includes('lajang')
+  ) {
+    return LETTER_FORMAT_CONFIGS.find((c) => c.id === 'srv-belum-menikah')!;
+  }
   if (q.includes('nikah') || q.includes('kua') || q.includes('n1') || q.includes('perkawinan')) {
     return LETTER_FORMAT_CONFIGS.find((c) => c.id === 'srv-nikah-bundle')!;
   }
@@ -429,9 +438,6 @@ export function getLetterFormatConfig(serviceNameOrId: string = ''): LetterForma
   }
   if (q.includes('tidak mampu') || q.includes('sktm')) {
     return LETTER_FORMAT_CONFIGS.find((c) => c.id === 'srv-sktm')!;
-  }
-  if (q.includes('belum nikah') || q.includes('belum kawin') || q.includes('lajang')) {
-    return LETTER_FORMAT_CONFIGS.find((c) => c.id === 'srv-belum-menikah')!;
   }
   if (q.includes('penghasilan') || q.includes('gaji')) {
     return LETTER_FORMAT_CONFIGS.find((c) => c.id === 'srv-penghasilan-ortu')!;

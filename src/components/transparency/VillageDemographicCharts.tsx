@@ -43,7 +43,7 @@ interface VillageDemographicChartsProps {
 }
 
 export const VillageDemographicCharts: React.FC<VillageDemographicChartsProps> = ({
-  villageName = 'Desa Pulau Betung',
+  villageName = 'Desa',
   totalPopulation = 2845,
   totalFamilies = 782,
   territories = []
@@ -118,9 +118,9 @@ export const VillageDemographicCharts: React.FC<VillageDemographicChartsProps> =
           };
         })
       : [
-          { name: 'Dusun I Betung Jaya', total: Math.round(effectiveTotalPopulation * 0.42), kk: Math.round((effectiveTotalPopulation * 0.42) / 3.6), laki: Math.round(effectiveTotalPopulation * 0.42 * 0.51), perempuan: Math.round(effectiveTotalPopulation * 0.42 * 0.49) },
-          { name: 'Dusun II Betung Indah', total: Math.round(effectiveTotalPopulation * 0.35), kk: Math.round((effectiveTotalPopulation * 0.35) / 3.6), laki: Math.round(effectiveTotalPopulation * 0.35 * 0.51), perempuan: Math.round(effectiveTotalPopulation * 0.35 * 0.49) },
-          { name: 'Dusun III Betung Makmur', total: Math.round(effectiveTotalPopulation * 0.23), kk: Math.round((effectiveTotalPopulation * 0.23) / 3.6), laki: Math.round(effectiveTotalPopulation * 0.23 * 0.51), perempuan: Math.round(effectiveTotalPopulation * 0.23 * 0.49) }
+          { name: 'Dusun I', total: Math.round(effectiveTotalPopulation * 0.42), kk: Math.round((effectiveTotalPopulation * 0.42) / 3.6), laki: Math.round(effectiveTotalPopulation * 0.42 * 0.51), perempuan: Math.round(effectiveTotalPopulation * 0.42 * 0.49) },
+          { name: 'Dusun II', total: Math.round(effectiveTotalPopulation * 0.35), kk: Math.round((effectiveTotalPopulation * 0.35) / 3.6), laki: Math.round(effectiveTotalPopulation * 0.35 * 0.51), perempuan: Math.round(effectiveTotalPopulation * 0.35 * 0.49) },
+          { name: 'Dusun III', total: Math.round(effectiveTotalPopulation * 0.23), kk: Math.round((effectiveTotalPopulation * 0.23) / 3.6), laki: Math.round(effectiveTotalPopulation * 0.23 * 0.51), perempuan: Math.round(effectiveTotalPopulation * 0.23 * 0.49) }
         ];
     return fallbackDusuns;
   }, [hasAdminMasterData, hasPublicMasterData, activeResidents, demographics, territories, effectiveTotalPopulation]);

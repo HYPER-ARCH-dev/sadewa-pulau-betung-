@@ -7,7 +7,7 @@ import {
   isJsonFallbackAllowed
 } from '../db/prisma-helpers';
 import { getCurrentTenantContext } from '../db/tenantContext';
-import { getDb } from '../db/database';
+import { getDb, saveDb } from '../db/database';
 import { sanitizeDiagnosticMessage } from '../db/connection-diagnostic';
 import { hashPassword, verifyPassword, verifyToken } from '../auth';
 import { normalizeMapFacilityRecord } from '../utils/facilityNormalizer';
@@ -32,6 +32,21 @@ function maskNik(nik: string): string {
   const start = nik.slice(0, 6);
   const end = nik.slice(-4);
   return `${start}******${end}`;
+}
+
+function derivePinFromBirthDate(birthDate?: string | null): string | null {
+  if (!birthDate) return null;
+  const raw = String(birthDate).trim();
+  const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    return `${isoMatch[3]}${isoMatch[2]}${isoMatch[1].slice(2)}`;
+  }
+  const dateObj = new Date(raw);
+  if (Number.isNaN(dateObj.getTime())) return null;
+  const dd = String(dateObj.getUTCDate()).padStart(2, '0');
+  const mm = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+  const yy = String(dateObj.getUTCFullYear()).slice(2);
+  return `${dd}${mm}${yy}`;
 }
 
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
@@ -1589,17 +1604,134 @@ router.get('/potentials', async (req: Request, res: ExpressResponse) => {
 router.get('/umkm', async (req: Request, res: ExpressResponse) => {
   try {
     if (!(await isDatabaseAvailableCached())) {
-      const fallback = allowJsonFallback() ? getDb().umkm || [] : [];
+      const fallback = allowJsonFallback()
+        ? (getDb().umkm || []).filter((u: any) => u.isVerified !== false)
+        : [];
       return res.json({ success: true, data: fallback, degraded: true });
     }
     const data = await getPrisma().umkmItem.findMany({
+      where: { isVerified: true },
       orderBy: { name: 'asc' }
     });
     return res.json({ success: true, data });
   } catch (error: any) {
     console.warn('⚠️ [PUBLIC-UMKM-DEGRADED]:', sanitizeDiagnosticMessage(error?.message || String(error)));
-    const fallback = allowJsonFallback() ? getDb().umkm || [] : [];
+    const fallback = allowJsonFallback()
+      ? (getDb().umkm || []).filter((u: any) => u.isVerified !== false)
+      : [];
     return res.json({ success: true, data: fallback, degraded: true });
+  }
+});
+
+router.post('/umkm/register', async (req: Request, res: ExpressResponse) => {
+  try {
+    const rawName = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    const rawOwner = typeof req.body?.ownerName === 'string' ? req.body.ownerName.trim() : '';
+    const rawPhone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
+    const rawDesc = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
+    const rawCategory = typeof req.body?.category === 'string' ? req.body.category.trim().toLowerCase() : 'kuliner';
+    const rawPriceRange = typeof req.body?.priceRange === 'string' ? req.body.priceRange.trim() : '';
+    const rawLocation = typeof req.body?.location === 'string' ? req.body.location.trim() : '';
+
+    if (rawName.length < 3 || rawName.length > 120) {
+      return res.status(400).json({ success: false, error: 'Nama usaha wajib diisi (3-120 karakter).' });
+    }
+    if (rawOwner.length < 2 || rawOwner.length > 100) {
+      return res.status(400).json({ success: false, error: 'Nama pemilik usaha wajib diisi (2-100 karakter).' });
+    }
+
+    const phoneDigits = rawPhone.replace(/\D/g, '');
+    if (phoneDigits.length < 8 || phoneDigits.length > 16) {
+      return res.status(400).json({ success: false, error: 'Nomor WhatsApp aktif tidak valid (8-16 digit).' });
+    }
+    if (rawDesc.length < 10 || rawDesc.length > 1500) {
+      return res.status(400).json({ success: false, error: 'Deskripsi produk wajib diisi minimal 10 karakter.' });
+    }
+
+    const ALLOWED_CATEGORIES = ['kuliner', 'kerajinan', 'hasil_tani', 'jasa', 'fashion'] as const;
+    const category = (ALLOWED_CATEGORIES as readonly string[]).includes(rawCategory) ? rawCategory : 'kuliner';
+
+    const DEFAULT_CATEGORY_IMAGES: Record<string, string> = {
+      kuliner: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800&auto=format&fit=crop&q=80',
+      kerajinan: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=800&auto=format&fit=crop&q=80',
+      hasil_tani: 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=800&auto=format&fit=crop&q=80',
+      jasa: 'https://images.unsplash.com/photo-1556740738-b6a63e27c4df?w=800&auto=format&fit=crop&q=80',
+      fashion: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&auto=format&fit=crop&q=80'
+    };
+
+    const tenantName = getCurrentTenantContext()?.tenantName || 'Desa';
+    const cleanLocation = rawLocation.slice(0, 150) || `Wilayah ${tenantName}`;
+    const cleanPriceRange = rawPriceRange.slice(0, 80) || 'Hubungi Penjual';
+    const safeImage = DEFAULT_CATEGORY_IMAGES[category] || DEFAULT_CATEGORY_IMAGES.kuliner;
+
+    if (!(await isDatabaseAvailableCached())) {
+      if (!allowJsonFallback()) {
+        return res.status(503).json({ success: false, error: 'Layanan basis data sedang sibuk. Silakan coba beberapa saat lagi.' });
+      }
+      const db = getDb();
+      db.umkm = db.umkm || [];
+      const created = {
+        id: `umkm-${crypto.randomUUID().slice(0, 8)}`,
+        name: rawName,
+        ownerName: rawOwner,
+        category,
+        description: rawDesc,
+        products: [rawName],
+        imageUrl: safeImage,
+        location: cleanLocation,
+        whatsappContact: rawPhone.slice(0, 25),
+        phone: rawPhone.slice(0, 25),
+        priceRange: cleanPriceRange,
+        isVerified: false
+      };
+      db.umkm.unshift(created);
+      saveDb(db);
+      return res.status(201).json({
+        success: true,
+        degraded: true,
+        message: 'Pendaftaran UMKM diterima dan menunggu verifikasi operator desa.',
+        data: { id: created.id, status: 'PENDING_VERIFICATION' }
+      });
+    }
+
+    const prisma = getPrisma();
+    const created = await prisma.umkmItem.create({
+      data: {
+        name: rawName,
+        ownerName: rawOwner,
+        category,
+        description: rawDesc,
+        products: [rawName],
+        imageUrl: safeImage,
+        location: cleanLocation,
+        whatsappContact: rawPhone.slice(0, 25),
+        phone: rawPhone.slice(0, 25),
+        priceRange: cleanPriceRange,
+        isVerified: false
+      }
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: 'citizen',
+        userName: rawOwner,
+        userRole: 'Masyarakat',
+        action: 'Pendaftaran UMKM Warga',
+        module: 'Katalog UMKM',
+        details: `Pengajuan UMKM baru "${rawName}" (${category}) dari ${rawOwner} menunggu verifikasi admin.`,
+        ipAddress: req.ip || '127.0.0.1',
+        level: 'info'
+      }
+    }).catch(() => {});
+
+    return res.status(201).json({
+      success: true,
+      message: 'Pendaftaran UMKM berhasil dikirim dan menunggu verifikasi operator desa.',
+      data: { id: created.id, status: 'PENDING_VERIFICATION' }
+    });
+  } catch (error: any) {
+    console.warn('⚠️ [PUBLIC-UMKM-REGISTER-ERROR]:', sanitizeDiagnosticMessage(error?.message || String(error)));
+    return res.status(500).json({ success: false, error: 'Gagal mengirim pendaftaran UMKM. Silakan coba lagi.' });
   }
 });
 
@@ -1714,8 +1846,17 @@ router.post('/attendance/submit', async (req: Request, res: ExpressResponse) => 
       return res.status(403).json({ success: false, error: 'Akses absensi dikunci sementara karena terlalu banyak kegagalan PIN. Silakan lapor admin.' });
     }
 
-    // FIX 9: Verifikasi PIN (PIN 6 digit)
-    const isPinValid = official.pinHash ? verifyPassword(pin, official.pinHash, official.id) : false;
+    // FIX 9: Verifikasi PIN (PIN 6 digit) + backfill hash jika official belum memiliki pinHash
+    const normalizedPin = String(pin).trim();
+    let isPinValid = official.pinHash ? verifyPassword(normalizedPin, official.pinHash, official.id) : false;
+    let shouldBackfillPinHash = false;
+    if (!official.pinHash) {
+      const derivedPin = derivePinFromBirthDate(official.birthDate);
+      if (derivedPin && derivedPin === normalizedPin) {
+        isPinValid = true;
+        shouldBackfillPinHash = true;
+      }
+    }
 
     if (!isPinValid) {
       const updated = await prisma.villageOfficial.update({
@@ -1733,10 +1874,14 @@ router.post('/attendance/submit', async (req: Request, res: ExpressResponse) => 
       return res.status(403).json({ success: false, error: 'PIN yang Anda masukkan salah.' });
     }
 
-    // Reset failed attempts on success
+    // Reset failed attempts on success (+ simpan pinHash jika baru backfill)
     await prisma.villageOfficial.update({
       where: { id: officialId },
-      data: { failedPinAttempts: 0, lockoutUntil: null }
+      data: {
+        failedPinAttempts: 0,
+        lockoutUntil: null,
+        ...(shouldBackfillPinHash ? { pinHash: hashPassword(normalizedPin, official.id) } : {})
+      }
     });
 
     // Anti-Titip Logic: One device per day
@@ -1839,12 +1984,26 @@ router.post('/attendance/history', async (req: Request, res: ExpressResponse) =>
       return res.status(503).json({ success: false, error: 'Database belum terhubung.' });
     }
     const { officialId, pin } = req.body;
+    if (!officialId || !pin) {
+      return res.status(400).json({ success: false, error: 'ID Perangkat dan PIN wajib diisi.' });
+    }
     const prisma = getPrisma();
     const official = await prisma.villageOfficial.findUnique({ where: { id: officialId } });
 
     if (!official) return res.status(404).json({ success: false, error: 'Data tidak ditemukan.' });
-    
-    const isPinValid = official.pinHash ? verifyPassword(pin, official.pinHash, official.id) : false;
+
+    const normalizedPin = String(pin).trim();
+    let isPinValid = official.pinHash ? verifyPassword(normalizedPin, official.pinHash, official.id) : false;
+    if (!official.pinHash) {
+      const derivedPin = derivePinFromBirthDate(official.birthDate);
+      if (derivedPin && derivedPin === normalizedPin) {
+        isPinValid = true;
+        await prisma.villageOfficial.update({
+          where: { id: official.id },
+          data: { pinHash: hashPassword(normalizedPin, official.id) }
+        });
+      }
+    }
     if (!isPinValid) return res.status(403).json({ success: false, error: 'Verifikasi gagal.' });
 
     const history = await prisma.attendanceLog.findMany({

@@ -15,10 +15,54 @@
 // ============================================================================
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Bot, Send, X, RefreshCw, MessageSquare, ChevronDown, Check, Copy, PhoneCall, ShieldAlert, Mic, MicOff, Volume2, VolumeX } from 'lucide-react';
+import { Send, X, RefreshCw, MessageSquare, ChevronDown, Check, Copy, Mic, MicOff, Volume2, VolumeX, FileText, ArrowRight } from 'lucide-react';
 import { api } from '../../services/api';
 import { useApp } from '../../context/AppContext';
+import { PanjulLetterDraft } from '../../types';
 import { EmergencySosModal } from './EmergencySosModal';
+
+const SosBeaconIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <path
+      d="M12 3.25L4.75 6.35V11.6C4.75 16.05 7.84 19.98 12 21.15C16.16 19.98 19.25 16.05 19.25 11.6V6.35L12 3.25Z"
+      fill="currentColor"
+      fillOpacity="0.18"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M12 8.75V14.75M9 11.75H15"
+      stroke="#fde68a"
+      strokeWidth="2"
+      strokeLinecap="round"
+    />
+    <path
+      d="M19.25 4.25C20.35 5.15 21 6.45 21 7.85"
+      stroke="#fde68a"
+      strokeWidth="1.65"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
+const PanjulCoreIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
+    <path
+      d="M5.5 4.75H18.5C20.0188 4.75 21.25 5.98122 21.25 7.5V15.5C21.25 17.0188 20.0188 18.25 18.5 18.25H10.25L6.15 21.15C5.65 21.5 4.95 21.15 4.95 20.53V18.25C3.75 18.02 2.75 16.88 2.75 15.5V7.5C2.75 5.98122 3.98122 4.75 5.5 4.75Z"
+      fill="currentColor"
+      fillOpacity="0.18"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M12 7.5L13.15 10.35L16 11.5L13.15 12.65L12 15.5L10.85 12.65L8 11.5L10.85 10.35L12 7.5Z"
+      fill="#fde68a"
+    />
+    <circle cx="17.25" cy="8.25" r="1.15" fill="#6ee7b7" />
+  </svg>
+);
 
 // Tipe data tiap gelembung pesan chat
 interface Message {
@@ -27,11 +71,12 @@ interface Message {
   text: string;            // Isi teks pesan
   time: string;            // Jam kirim (HH:mm)
   isLive?: boolean;        // Apakah jawaban berasal langsung dari Gemini AI aktif
+  letterDraft?: PanjulLetterDraft; // Draf form surat otomatis hasil racikan PANJUL
 }
 
 export const VillageAiAssistant: React.FC = () => {
   // Ambil data desa dan info user yang sedang login dari AppContext
-  const { villageProfile, currentUser, services, officials, budget, umkm, addToast } = useApp();
+  const { villageProfile, currentUser, services, officials, budget, umkm, addToast, navigateTo } = useApp();
 
   // --- STATE-STATE MANAJEMEN UI CHAT ---
   const [isOpen, setIsOpen] = useState(false);            // Buka / tutup jendela popup chat
@@ -54,66 +99,68 @@ export const VillageAiAssistant: React.FC = () => {
   // --- REKOMENDASI PERTANYAAN KILAT (QUICK PROMPTS) ---
   // Ditampilkan di carousel atas agar warga/admin tidak perlu mengetik panjang lebar
   const QUICK_PROMPTS = isAdmin ? [
-    'Lacak surat REQ-PB-2026-001',
+    'Bagaimana cara melacak resi surat warga?',
     'Bagaimana cara ganti logo desa?',
     'Cara impor file GeoJSON BPN?',
     'Cara cetak Baliho APBDes 3x2m?',
     'Gimana cara verifikasi dokumen warga?'
   ] : [
-    'Lacak surat REQ-PB-2026-001',
+    'Buatin surat keterangan (dibantu PANJUL)',
+    'Bagaimana cara lacak status pengajuan surat?',
     'Apa saja syarat permohonan Surat Domisili & SKU?',
     'Berapa anggaran Dana Desa (APBDes) tahun ini?',
     `Siapa Kepala ${villageProfile.villageName || 'Desa'} saat ini?`,
     'Bagaimana cara lapor pengaduan warga?'
   ];
 
-  // Kalimat salam pembuka yang ramah dan membedakan antara Warga vs Perangkat Desa
-  const greetingMessage = isAdmin 
-    ? `Siap 86 Bosku Pejabat ${villageProfile.villageName || 'Desa'}! 🫡 Panjul di sini, siap bantu beresin semua kerjaan sistem SADEWA hari ini biar gercep! 🚀 Mau nanya fitur, benerin error, atau ada perintah apa nih Bosku?`
-    : `Halo Dunsanak Warga ${villageProfile.villageName || 'Desa'}! 👋 Kenalin, nama saya PANJUL. 🚀 Panjul siap bantu urus surat, cek duit desa, atau cari info apa aja biar urusan dunsanak beres tanpa pening! Ada yang bisa Panjul bantu?`;
+  // Kalimat salam pembuka yang ramah dan otomatis mengikuti identitas desa aktif
+  const greetingMessage = isAdmin
+    ? `Siap! Halo ${currentUser?.name || 'Admin'} (${villageProfile.villageName || 'Desa'}). Panjul siap membantu pengelolaan layanan SADEWA hari ini. Ada fitur atau data yang ingin ditanyakan?`
+    : `Halo Warga ${villageProfile.villageName || 'Desa'}! 👋 Saya PANJUL, asisten digital desa Anda. Siap membantu informasi syarat surat, APBDes, UMKM, hingga pelacakan layanan. Ada yang bisa dibantu hari ini?`;
 
   /**
    * Generator Jawaban Cerdas Offline (Local Fallback)
-   * Jika server API tidak bisa dihubungi atau kuota Gemini AI sedang habis,
-   * fungsi ini akan membaca kata kunci pertanyaan dan menyusun jawaban akurat
-   * dari data yang tersimpan di memori browser.
+   * Jika server API tidak bisa dihubungi, fungsi ini membaca kata kunci pertanyaan
+   * dan menyusun jawaban akurat dari data desa aktif di memori browser.
    */
   const fallbackLocalAnswer = (question: string) => {
     const q = question.toLowerCase();
     const villageName = villageProfile?.villageName || 'Desa';
-    
+
     // Panduan kerja khusus admin
     if (isAdmin && (q.includes('cara') || q.includes('ganti') || q.includes('error') || q.includes('cetak') || q.includes('impor'))) {
-      return `Halo bosku Admin ${villageName}! 👋 Sebagai PANJUL, siap bantu beresin kerjaan! 🚀 Ini panduan kilatnya:
-• **Ganti Logo/Profil**: Langsung aja ke menu **Profil Desa**, klik tombol **Edit**, terus upload gambar baru yang cakep.
-• **Impor GeoJSON**: Gas ke menu **WebGIS & Peta Desa**, cari tombol **Impor Peta GeoJSON**.
-• **Cetak Baliho**: Ke menu **Transparansi APBDes**, trus klik **Generator Baliho**. Bisa langsung cetak ukuran 3x2m!
-• **Ada Error?**: Cek lagi format datanya ya bosku. Kalau masih bingung, tanya Panjul lagi aja!`;
+      return `Halo ${currentUser?.name || 'Admin'} ${villageName}! Ini panduan cepat pengelolaan sistem:
+• **Ganti Logo/Profil**: Masuk ke menu **Setting & Identitas**, lalu unggah logo atau perbarui profil desa.
+• **Impor GeoJSON**: Buka menu **WebGIS & Peta Desa**, lalu pilih tombol **Impor Peta GeoJSON**.
+• **Cetak Baliho**: Buka menu **Transparansi APBDes**, lalu gunakan **Generator Baliho** ukuran 3x2m.
+• **Kendala Data**: Periksa kembali format inputan Anda sebelum menyimpan.`;
     }
 
     // Informasi syarat pembuatan surat
     if (q.includes('syarat') || q.includes('bikin surat') || q.includes('buat surat') || q.includes('surat apa saja') || q.includes('layanan')) {
-      const list = services.slice(0, 5).map(s => `• **${s.name}**: ${s.requirements.slice(0, 3).join(', ')} (Beres dalam ${s.estimatedDays})`).join('\n');
-      return `Halo dunsanak Warga ${villageName}! 👋 Mau urus surat ya? Tenang, Panjul bantu biar nggak ribet! 🚀
-Bisa langsung ajuin online lewat menu **Layanan Surat** lho. Ini beberapa layanannya:
+      const list = services.length > 0
+        ? services.slice(0, 5).map(s => `• **${s.name}**: ${s.requirements.slice(0, 3).join(', ')} (Estimasi ${s.estimatedDays})`).join('\n')
+        : '• Daftar lengkap layanan surat tersedia langsung di menu **Layanan Surat**.';
+      return `Halo Warga ${villageName}! Pengajuan surat dapat dilakukan secara online lewat menu **Layanan Surat**. Berikut beberapa layanannya:
 
 ${list}
 
-Nanti dapet **Nomor Resi** buat pantau statusnya. Mantap kan?`;
+Setelah mengajukan, Anda akan mendapatkan **Nomor Resi** untuk memantau progres surat secara langsung.`;
     }
 
     // Informasi kepala desa dan perangkat
     if (q.includes('kepala desa') || q.includes('kades') || q.includes('perangkat') || q.includes('aparatur')) {
       const kades = officials.find(o => o.position.toLowerCase().includes('kepala desa')) || officials[0];
-      return `Pemerintah ${villageName} saat ini dipimpin oleh **Bapak ${kades ? kades.name : 'Kepala Desa'}** (${kades ? kades.position : 'Kepala Desa'}). Beliau orangnya asik kok! Daftar lengkap perangkat desa lainnya bisa dunsanak liat di menu **Pemerintahan Desa** ya.`;
+      const leaderName = kades?.name || villageProfile.kadesName || 'Kepala Desa';
+      const leaderPos = kades?.position || 'Kepala Desa';
+      return `Pemerintah ${villageName} saat ini dipimpin oleh **${leaderName}** (${leaderPos}). Daftar lengkap perangkat desa lainnya dapat dilihat di menu **Pemerintahan Desa**.`;
     }
 
     // Informasi jam operasional kantor desa
     if (q.includes('jam') || q.includes('buka') || q.includes('tutup') || q.includes('operasional') || q.includes('jadwal kantor')) {
-      return `Catat ya dunsanak, jadwal Kantor ${villageName}:
-• **Senin – Kamis**: 08.00 – 15.00 WIB
-• **Jumat**: 08.00 – 15.00 WIB (Istirahat Sholat Jumat)
-• **Sabtu & Minggu**: Libur tatap muka, tapi kalau mau ajuin surat lewat web ini, Panjul siaga **24 JAM!** 🔥`;
+      return `Jadwal pelayanan Kantor ${villageName}:
+• **Senin – Jumat**: 08.00 – 15.00 waktu setempat
+• **Sabtu & Minggu**: Tutup tatap muka, namun pengajuan surat melalui portal online tetap tersedia **24 Jam**.`;
     }
 
     // Informasi transparansi anggaran APBDes
@@ -122,29 +169,31 @@ Nanti dapet **Nomor Resi** buat pantau statusnya. Mantap kan?`;
 • **Total Pendapatan**: Rp ${budget.totalIncome.toLocaleString('id-ID')}
 • **Total Belanja Realisasi**: Rp ${budget.totalExpenditure.toLocaleString('id-ID')}
 
-Rincian lengkap duit desa dipake buat apa aja bisa dunsanak liat langsung di tab **Transparansi APBDes**. Terbuka buat siapa aja!`;
+Rincian lengkap anggaran dapat dilihat langsung pada menu **Transparansi APBDes**.`;
     }
 
     // Informasi kontak dan darurat
     if (q.includes('kontak') || q.includes('telepon') || q.includes('wa') || q.includes('alamat') || q.includes('darurat') || q.includes('ambulans')) {
-      return `Butuh bantuan cepat? Ini kontak ${villageName}:
+      return `Informasi kontak resmi ${villageName}:
 • **Alamat**: ${villageProfile.addressStreet || '-'}
 • **Email**: ${villageProfile.email || '-'}
-• **Darurat**: Ambulans & Bidan Desa siaga 24 Jam. Hubungi nomor darurat di banner atas web ini ya dunsanak!`;
+• **Darurat**: Gunakan tombol **SOS Darurat** di pojok kanan bawah untuk akses cepat nomor siaga 24 Jam.`;
     }
 
     // Promosi produk UMKM warga
-    if (q.includes('umkm') || q.includes('usaha') || q.includes('produk') || q.includes('ikan') || q.includes('kerajinan')) {
-      const umkmList = umkm.slice(0, 3).map(u => `• **${u.name}** (${u.category}): ${u.priceRange} - Kontak: ${u.phone}`).join('\n');
-      return `Ayo borong produk warga ${villageName}! 😍 Ini beberapa UMKM di desa kita:
+    if (q.includes('umkm') || q.includes('usaha') || q.includes('produk') || q.includes('kuliner') || q.includes('kerajinan')) {
+      const umkmList = umkm.length > 0
+        ? umkm.slice(0, 3).map(u => `• **${u.name}** (${u.category}): ${u.priceRange} - Kontak: ${u.phone}`).join('\n')
+        : '• Daftar usaha dan produk warga tersedia di menu **UMKM Desa**.';
+      return `Dukung ekonomi lokal ${villageName}! Berikut beberapa UMKM unggulan desa kita:
 ${umkmList}
 
-Selengkapnya cek di menu **UMKM Desa** ya!`;
+Selengkapnya dapat dilihat di menu **UMKM Desa**.`;
     }
 
     // Cara pengaduan warga
     if (q.includes('lapor') || q.includes('aduan') || q.includes('keluhan') || q.includes('masalah')) {
-      return `Ada masalah? Laporin aja bosku lewat menu **Pengaduan Warga**. 📣 Bisa anonim (rahasiain nama) kok. Nanti dapet **Nomor Tiket** buat pantau sejauh mana laporan dunsanak diberesin.`;
+      return `Anda dapat menyampaikan aspirasi atau laporan melalui menu **Pengaduan Warga**. Laporan dapat dikirim secara anonim, dan Anda akan memperoleh **Nomor Tiket** untuk memantau tindak lanjutnya.`;
     }
 
     return greetingMessage;
@@ -153,11 +202,11 @@ Selengkapnya cek di menu **UMKM Desa** ya!`;
   // Daftar seluruh pesan dalam obrolan saat ini
   const [messages, setMessages] = useState<Message[]>([]);
 
-  // Tampilkan pesan pembuka pertama kali saat komponen dibuka atau saat role berganti
+  // Tampilkan pesan pembuka pertama kali saat komponen dibuka atau saat role/desa berganti
   useEffect(() => {
     setMessages([
       {
-        id: `msg-welcome-${currentUser?.id || 'public'}`,
+        id: `msg-welcome-${currentUser?.id || 'public'}-${villageProfile.villageName || 'desa'}`,
         sender: 'ai',
         text: greetingMessage,
         time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
@@ -228,7 +277,8 @@ Selengkapnya cek di menu **UMKM Desa** ya!`;
             sender: 'ai',
             text: res.data!.answer,
             time: aiTime,
-            isLive: res.data!.isAiLive
+            isLive: res.data!.isAiLive,
+            letterDraft: res.data!.letterDraft
           }
         ]);
       } else {
@@ -269,7 +319,7 @@ Selengkapnya cek di menu **UMKM Desa** ya!`;
   const startVoiceInput = () => {
     // Periksa apakah browser mendukung Web Speech API
     if (!('webkitSpeechRecognition' in window) && !('speechRecognition' in window)) {
-      addToast('warning', 'Browser Tidak Mendukung', 'Fitur suara tidak didukung di browser ini dunsanak. Gunakan Google Chrome atau Microsoft Edge ya!');
+      addToast('warning', 'Browser Tidak Mendukung', 'Fitur input suara tidak didukung di browser ini. Gunakan Google Chrome atau Microsoft Edge.');
       return;
     }
 
@@ -298,7 +348,7 @@ Selengkapnya cek di menu **UMKM Desa** ya!`;
       console.error('Speech recognition error', event.error);
       setIsListening(false);
       if (event.error === 'aborted') return; // Abaikan jika dibatalkan secara normal
-      addToast('error', 'Gagal Mendengar', 'Maaf, Panjul kurang jelas denger suara dunsanak. Coba lagi ya!');
+      addToast('error', 'Gagal Mendengar', 'Maaf, suara kurang jelas terdengar. Silakan coba lagi.');
     };
 
     recognition.onend = () => {
@@ -392,19 +442,15 @@ Selengkapnya cek di menu **UMKM Desa** ya!`;
           onClick={() => setIsSosOpen(true)}
           aria-label="Panggilan Darurat SOS"
           title="Kontak Cepat Siaga Darurat 24 Jam"
-          className="group relative flex items-center gap-2 bg-gradient-to-r from-rose-600 via-rose-700 to-red-700 hover:from-rose-500 hover:to-red-600 text-white px-2.5 sm:px-4 py-2 sm:py-3.5 rounded-full shadow-2xl border-2 border-rose-400/40 transition-all duration-300 hover:scale-105 active:scale-95 focus:outline-none focus:ring-4 focus:ring-rose-400/40 cursor-pointer"
+          className="group relative min-h-[44px] flex items-center gap-2.5 bg-gradient-to-r from-rose-600 via-rose-700 to-red-700 hover:from-rose-500 hover:to-red-600 text-white px-3.5 sm:px-4.5 py-2.5 sm:py-3 rounded-full shadow-2xl shadow-rose-950/35 border border-rose-300/25 ring-1 ring-inset ring-white/20 transition-all duration-200 hover:scale-[1.03] active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-400/40 cursor-pointer"
           id="btn-floating-sos"
         >
-          <div className="relative w-6 sm:w-7 h-6 sm:h-7 flex items-center justify-center bg-white/20 rounded-full shrink-0">
-            <PhoneCall className="w-3.5 sm:w-4 h-3.5 sm:h-4 text-amber-300 group-hover:animate-bounce" />
-            <span className="absolute -top-1 -right-1 w-2 sm:w-2.5 h-2 sm:h-2.5 bg-amber-400 rounded-full animate-ping" />
-            <span className="absolute -top-1 -right-1 w-2 sm:w-2.5 h-2 sm:h-2.5 bg-amber-400 rounded-full border border-rose-700" />
-          </div>
+          <SosBeaconIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white shrink-0 transition-transform duration-200 group-hover:scale-110" />
           <div className="text-left hidden sm:block">
-            <span className="block text-xs font-black tracking-wider uppercase text-white">SOS Darurat</span>
-            <span className="block text-[10px] text-rose-100 font-medium leading-none">Kontak Siaga 24 Jam</span>
+            <span className="block text-xs font-black tracking-wider uppercase text-white leading-tight">SOS Darurat</span>
+            <span className="block text-[10px] text-rose-100/90 font-medium leading-tight">Kontak Siaga 24 Jam</span>
           </div>
-          <span className="text-xs font-black uppercase sm:hidden pr-1">SOS</span>
+          <span className="text-xs font-black uppercase sm:hidden pr-0.5">SOS</span>
         </button>
 
         {/* Floating PANJUL Launcher Button */}
@@ -412,18 +458,14 @@ Selengkapnya cek di menu **UMKM Desa** ya!`;
           <button
             onClick={() => setIsOpen(true)}
             aria-label="Buka PANJUL"
-            className="group relative flex items-center gap-2 sm:gap-3 bg-emerald-700 hover:bg-emerald-800 text-white px-3 sm:pl-4 sm:pr-5 py-2 sm:py-3.5 rounded-full shadow-2xl border-2 border-emerald-500/30 transition-all duration-300 hover:scale-105 active:scale-95 focus:outline-none focus:ring-4 focus:ring-emerald-300/50 cursor-pointer"
+            className="group relative min-h-[44px] flex items-center gap-2.5 sm:gap-3 bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 hover:from-emerald-700 hover:to-teal-600 text-white px-3.5 sm:pl-4 sm:pr-5 py-2.5 sm:py-3 rounded-full shadow-2xl shadow-emerald-950/35 border border-emerald-300/25 ring-1 ring-inset ring-white/15 transition-all duration-200 hover:scale-[1.03] active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/50 cursor-pointer"
             id="btn-floating-panjul"
           >
-            <div className="relative w-6 sm:w-7 h-6 sm:h-7 flex items-center justify-center bg-white/20 rounded-full shrink-0">
-              <Bot className="w-4 sm:w-5 h-4 sm:h-5 text-amber-300 group-hover:rotate-12 transition-transform" />
-              <span className="absolute -top-1 -right-1 w-2 sm:w-2.5 h-2 sm:h-2.5 bg-amber-400 rounded-full animate-ping" />
-              <span className="absolute -top-1 -right-1 w-2 sm:w-2.5 h-2 sm:h-2.5 bg-amber-400 rounded-full border border-emerald-700" />
-            </div>
+            <PanjulCoreIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white shrink-0 transition-transform duration-200 group-hover:scale-110" />
             <div className="text-left">
-              <span className="text-xs font-bold tracking-wide sm:hidden pr-1">PANJUL</span>
-              <span className="text-xs font-bold tracking-wide hidden sm:block">Tanya PANJUL</span>
-              <span className="text-[10px] text-emerald-200 font-medium leading-none hidden sm:block">Bantuan Pelayanan 24 Jam</span>
+              <span className="text-xs font-bold tracking-wide sm:hidden pr-0.5">PANJUL</span>
+              <span className="text-xs font-bold tracking-wide hidden sm:block leading-tight">Tanya PANJUL</span>
+              <span className="text-[10px] text-emerald-100/90 font-medium leading-tight hidden sm:block">Bantuan Pelayanan 24 Jam</span>
             </div>
           </button>
         )}
@@ -438,20 +480,16 @@ Selengkapnya cek di menu **UMKM Desa** ya!`;
           {/* Header */}
           <div className="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-800 p-4 text-white flex items-center justify-between shadow-md">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-amber-300 shadow-inner">
-                <Bot className="w-6 h-6" />
+              <div className="w-10 h-10 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-inner">
+                <PanjulCoreIcon className="w-6 h-6" />
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
                   <h3 className="font-bold text-sm tracking-tight text-white">PANJUL</h3>
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-900/60 text-emerald-200 border border-emerald-500/30">
-                    <Bot className="w-2.5 h-2.5 text-emerald-300" />
-                    AI
-                  </span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/90">· Asisten AI</span>
                 </div>
-                <p className="text-[11px] text-emerald-200/90 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  Asisten Virtual {villageProfile.villageName || 'Desa'}
+                <p className="text-[11px] text-emerald-100/85">
+                  Pelayanan Digital {villageProfile.villageName || 'Desa'}
                 </p>
               </div>
             </div>
@@ -513,6 +551,57 @@ Selengkapnya cek di menu **UMKM Desa** ya!`;
                       {m.text}
                     </div>
 
+                    {isAi && m.letterDraft && (
+                      <div className="mt-3 p-3 rounded-xl bg-emerald-50/90 border border-emerald-200 space-y-2.5 text-slate-800">
+                        <div className="flex items-start gap-2">
+                          <div className="w-7 h-7 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0">
+                            <FileText className="w-3.5 h-3.5" />
+                          </div>
+                          <div className="min-w-0">
+                            <span className="block text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">
+                              Draf Formulir Siap
+                            </span>
+                            <p className="text-xs font-bold text-slate-900 truncate">
+                              {m.letterDraft.serviceName}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="text-[11px] space-y-1 text-slate-700 bg-white/80 rounded-lg p-2 border border-emerald-100">
+                          {m.letterDraft.citizenName && (
+                            <p><span className="font-semibold text-slate-500">Nama:</span> {m.letterDraft.citizenName}</p>
+                          )}
+                          {m.letterDraft.citizenNik && (
+                            <p><span className="font-semibold text-slate-500">NIK:</span> {m.letterDraft.citizenNik}</p>
+                          )}
+                          {m.letterDraft.addressDusun && (
+                            <p><span className="font-semibold text-slate-500">Alamat:</span> {m.letterDraft.addressDusun}</p>
+                          )}
+                          {m.letterDraft.notes && (
+                            <p><span className="font-semibold text-slate-500">Keperluan:</span> {m.letterDraft.notes}</p>
+                          )}
+                          <p className="text-[10px] text-emerald-800 pt-0.5 font-medium">
+                            Tinggal upload KTP &amp; cek pratinjau draf sebelum klik Ajukan.
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigateTo('layanan', {
+                              serviceId: m.letterDraft!.serviceId,
+                              letterDraft: m.letterDraft
+                            });
+                            setIsOpen(false);
+                          }}
+                          className="w-full py-2 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                        >
+                          <span>Buka &amp; Isi Form Otomatis</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+
                     <div
                       className={`mt-1.5 flex items-center justify-between gap-3 text-[10px] ${
                         isAi ? 'text-slate-600' : 'text-emerald-200'
@@ -555,7 +644,7 @@ Selengkapnya cek di menu **UMKM Desa** ya!`;
               <div className="flex items-start gap-2">
                 <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-xs px-3.5 py-2.5 shadow-2xs">
                   <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
-                    <Bot className="w-3.5 h-3.5 text-emerald-600 animate-spin" />
+                    <RefreshCw className="w-3.5 h-3.5 text-emerald-600 animate-spin" />
                     <span>Menghubungkan ke pangkalan data desa...</span>
                   </div>
                 </div>

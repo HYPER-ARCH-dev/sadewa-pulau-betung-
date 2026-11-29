@@ -347,3 +347,56 @@ export function triggerPlatformTenantBackup(tenantId: string) {
     method: 'POST'
   });
 }
+
+export interface PlatformBrandingConfig {
+  sadewaLogoUrl: string;
+  sadewaIconUrl: string;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+export function fetchPlatformBranding() {
+  return platformRequest<{ branding: PlatformBrandingConfig }>('/branding');
+}
+
+export function updatePlatformBranding(payload: {
+  sadewaLogoUrl?: string | null;
+  sadewaIconUrl?: string | null;
+}) {
+  return platformRequest<{ branding: PlatformBrandingConfig }>('/branding', {
+    method: 'PUT',
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function uploadPlatformBrandingAsset(
+  file: File,
+  target: 'sadewaLogo' | 'sadewaIcon'
+): Promise<{ success: boolean; url?: string; branding?: PlatformBrandingConfig; error?: string }> {
+  const formData = new FormData();
+  formData.append('target', target);
+  formData.append('file', file);
+
+  const headers: Record<string, string> = {};
+  if (platformAccessToken) {
+    headers['Authorization'] = `Bearer ${platformAccessToken}`;
+  }
+
+  const res = await fetch('/api/platform/branding/upload', {
+    method: 'POST',
+    headers,
+    body: formData
+  });
+
+  if (res.status === 401 && platformAccessToken) {
+    clearPlatformAccessToken();
+    unauthorizedHandler?.();
+  }
+
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    return { success: false, error: `Server mengembalikan respons non-JSON (HTTP ${res.status}).` };
+  }
+
+  return res.json();
+}

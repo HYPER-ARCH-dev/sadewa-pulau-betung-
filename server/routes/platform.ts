@@ -1,5 +1,8 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { Router, Request, Response } from 'express';
+import multer from 'multer';
 import rateLimit from 'express-rate-limit';
 import {
   AuthenticatedRequest,
@@ -7,10 +10,15 @@ import {
   requirePlatformRoles,
   requirePlatformScopeHost
 } from '../auth';
+import { STORAGE_PATHS } from '../config/storageRegistry';
 import { getControlPlanePrisma, getTenantConnectionRegistry } from '../db/prisma-helpers';
 import { runWithTenantContext, TenantScopeViolationError } from '../db/tenantContext';
 import { restoreTenantBackupSnapshot, runDatabaseBackup } from '../scripts/db-backup';
 import { sanitizeDiagnosticMessage } from '../db/connection-diagnostic';
+import {
+  getPlatformBranding,
+  updatePlatformBranding
+} from '../services/platformBranding';
 import {
   addTenantCustomDomain,
   claimPlatformBootstrap,
@@ -562,6 +570,187 @@ router.get(
       return res.json({ success: true, logs });
     } catch (err) {
       return handlePlatformError(res, err, 'Gagal memuat log audit platform.');
+    }
+  }
+);
+
+// ============================================================================
+// 🎨 7. PLATFORM BRANDING (LOGO INDUK SADEWA & FAVICON — OWNER / DEV ONLY)
+// ============================================================================
+const platformBrandingUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }
+});
+
+function validatePlatformAssetBuffer(buffer: Buffer, mimeType: string): boolean {
+  if (!buffer || buffer.length < 4) return false;
+  const mime = mimeType.toLowerCase();
+  if (mime === 'image/png') {
+    return buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47;
+  }
+  if (mime === 'image/jpeg' || mime === 'image/jpg') {
+    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (mime === 'image/webp') {
+    return (
+      buffer.length >= 12 &&
+      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  if (mime === 'image/svg+xml') {
+    const svgText = buffer.toString('utf-8').toLowerCase();
+    const hasSvgTag = svgText.includes('<svg');
+    const hasDangerousMarkup =
+      svgText.includes('<script') ||
+      svgText.includes('javascript:') ||
+      svgText.includes('<foreignobject') ||
+      /\bon[a-z]+\s*=/.test(svgText);
+    return hasSvgTag && !hasDangerousMarkup;
+  }
+  return false;
+}
+
+router.get(
+  '/branding',
+  authenticatePlatformToken,
+  requirePlatformRoles('platform_super_admin', 'platform_ops'),
+  async (_req: AuthenticatedRequest, res: Response) => {
+    try {
+      const branding = await getPlatformBranding();
+      return res.json({ success: true, branding });
+    } catch (err) {
+      return handlePlatformError(res, err, 'Gagal memuat konfigurasi branding platform.');
+    }
+  }
+);
+
+router.put(
+  '/branding',
+  authenticatePlatformToken,
+  requirePlatformRoles('platform_super_admin'),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const actor = getPlatformActor(req);
+      const { sadewaLogoUrl, sadewaIconUrl } = req.body || {};
+      const branding = await updatePlatformBranding(
+        {
+          ...(sadewaLogoUrl !== undefined ? { sadewaLogoUrl } : {}),
+          ...(sadewaIconUrl !== undefined ? { sadewaIconUrl } : {})
+        },
+        actor.name
+      );
+
+      await recordPlatformAudit(
+        actor,
+        'Update Branding Global SADEWA',
+        'Branding Platform',
+        'Memperbarui Logo Induk SADEWA / Favicon global untuk seluruh portal.',
+        { ipAddress: req.ip || '127.0.0.1' }
+      ).catch(() => {});
+
+      return res.json({
+        success: true,
+        message: 'Logo Induk SADEWA dan Favicon global berhasil diperbarui.',
+        branding
+      });
+    } catch (err: any) {
+      return res.status(400).json({
+        success: false,
+        error: err?.message || 'Gagal memperbarui branding platform.'
+      });
+    }
+  }
+);
+
+router.post(
+  '/branding/upload',
+  authenticatePlatformToken,
+  requirePlatformRoles('platform_super_admin'),
+  platformBrandingUpload.single('file'),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const file = req.file;
+      const target = req.body?.target === 'sadewaIcon' ? 'sadewaIcon' : 'sadewaLogo';
+      if (!file) {
+        return res.status(400).json({ success: false, error: 'Berkas logo tidak ditemukan.' });
+      }
+
+      const mime = (file.mimetype || '').toLowerCase();
+      const extMap: Record<string, string> = {
+        'image/png': '.png',
+        'image/jpeg': '.jpg',
+        'image/jpg': '.jpg',
+        'image/webp': '.webp',
+        'image/svg+xml': '.svg'
+      };
+      const ext = extMap[mime];
+      if (!ext || !validatePlatformAssetBuffer(file.buffer, mime)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Format berkas harus PNG, JPG, WebP, atau SVG yang aman (tanpa script).'
+        });
+      }
+
+      const hash = crypto.randomBytes(8).toString('hex');
+      const fileName = `${target}-${Date.now()}-${hash}${ext}`;
+      const uploadDir = path.join(STORAGE_PATHS.PUBLIC_UPLOADS_DIR, 'platform-branding');
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
+      fs.writeFileSync(path.join(uploadDir, fileName), file.buffer);
+
+      let finalUrl = `/uploads/platform-branding/${fileName}`;
+
+      // Sinkronkan juga ke Supabase Storage publik jika terkonfigurasi agar tahan restart container
+      const supabaseUrl = process.env.SUPABASE_URL;
+      const serviceKey =
+        process.env.SUPABASE_SERVICE_ROLE_KEY ||
+        process.env.SUPABASE_SECRET_KEY ||
+        process.env.SUPABASE_KEY;
+      if (supabaseUrl && serviceKey) {
+        try {
+          const cleanUrl = supabaseUrl.replace(/\/$/, '');
+          const bucket = STORAGE_PATHS.SUPABASE_BUCKET;
+          const objectPath = `public/platform-branding/${fileName}`;
+          const headers: Record<string, string> = serviceKey.trim().startsWith('sb_secret_')
+            ? { apikey: serviceKey.trim(), 'Content-Type': mime, 'x-upsert': 'true' }
+            : { Authorization: `Bearer ${serviceKey.trim()}`, apikey: serviceKey.trim(), 'Content-Type': mime, 'x-upsert': 'true' };
+
+          const cloudRes = await fetch(`${cleanUrl}/storage/v1/object/${bucket}/${objectPath}`, {
+            method: 'POST',
+            headers,
+            body: new Uint8Array(file.buffer)
+          });
+          if (cloudRes.ok) {
+            finalUrl = `${cleanUrl}/storage/v1/object/public/${bucket}/${objectPath}`;
+          }
+        } catch {
+          // Gunakan path lokal jika cloud upload tidak tersedia
+        }
+      }
+
+      const actor = getPlatformActor(req);
+      const branding = await updatePlatformBranding(
+        target === 'sadewaIcon' ? { sadewaIconUrl: finalUrl } : { sadewaLogoUrl: finalUrl },
+        actor.name
+      );
+
+      await recordPlatformAudit(
+        actor,
+        target === 'sadewaIcon' ? 'Upload Favicon Platform' : 'Upload Logo Induk Platform',
+        'Branding Platform',
+        `Mengunggah aset ${target === 'sadewaIcon' ? 'Favicon / Ikon Simbol' : 'Logo Induk SADEWA'} baru.`,
+        { ipAddress: req.ip || '127.0.0.1' }
+      ).catch(() => {});
+
+      return res.status(201).json({
+        success: true,
+        url: finalUrl,
+        branding
+      });
+    } catch (err) {
+      return handlePlatformError(res, err, 'Gagal mengunggah aset branding platform.');
     }
   }
 );

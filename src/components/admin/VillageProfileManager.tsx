@@ -28,8 +28,9 @@ import {
   ShieldCheck,
   Zap,
   HelpCircle,
-  AlertTriangle,
-  Home
+  Home,
+  Image as ImageIcon,
+  Printer
 } from 'lucide-react';
 
 const normalizeProfile = (p?: Partial<VillageProfile> | null): VillageProfile => ({
@@ -98,7 +99,7 @@ const normalizeProfile = (p?: Partial<VillageProfile> | null): VillageProfile =>
 });
 
 export const VillageProfileManager: React.FC = () => {
-  const { currentUser, resetAllDataToDefault, villageProfile, updateVillageProfile, officials, addToast } = useApp();
+  const { currentUser, villageProfile, updateVillageProfile, officials, addToast } = useApp();
 
   // Local form state
   const [formData, setFormData] = useState<VillageProfile>(() => normalizeProfile(villageProfile));
@@ -110,13 +111,10 @@ export const VillageProfileManager: React.FC = () => {
     }
   }, [villageProfile?.lastUpdated]);
 
-  const [activeSubTab, setActiveSubTab] = useState<'identitas' | 'kontak' | 'logo' | 'visi_misi' | 'sambutan'>('identitas');
+  const [activeSubTab, setActiveSubTab] = useState<'identitas' | 'kontak' | 'logo' | 'banner' | 'visi_misi' | 'sambutan'>('identitas');
   const [isSaving, setIsSaving] = useState(false);
-  const [uploadingTarget, setUploadingTarget] = useState<'village' | 'regency' | 'signature' | 'kades' | 'sadewa' | 'sadewaIcon' | null>(null);
-  const [showDangerConfirm, setShowDangerConfirm] = useState(false);
-  const [dangerConfirmText, setDangerConfirmText] = useState('');
-  const [dangerPassword, setDangerPassword] = useState('');
-  const [isResettingDanger, setIsResettingDanger] = useState(false);
+  const [uploadingTarget, setUploadingTarget] = useState<'village' | 'regency' | 'signature' | 'kades' | 'hero' | null>(null);
+  const [isExportingHeroPdf, setIsExportingHeroPdf] = useState(false);
 
   // New item inputs
   const [newMissionItem, setNewMissionItem] = useState('');
@@ -128,8 +126,7 @@ export const VillageProfileManager: React.FC = () => {
   const regencyLogoInputRef = useRef<HTMLInputElement>(null);
   const signatureInputRef = useRef<HTMLInputElement>(null);
   const kadesPhotoInputRef = useRef<HTMLInputElement>(null);
-  const sadewaLogoInputRef = useRef<HTMLInputElement>(null);
-  const sadewaIconInputRef = useRef<HTMLInputElement>(null);
+  const heroBackgroundInputRef = useRef<HTMLInputElement>(null);
 
   // Active Kades for preview
   const activeKades = (officials || []).find(
@@ -140,7 +137,7 @@ export const VillageProfileManager: React.FC = () => {
     setFormData((prev) => ({ ...prev, [key]: value }));
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, target: 'village' | 'regency' | 'signature' | 'kades' | 'sadewa' | 'sadewaIcon') => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, target: 'village' | 'regency' | 'signature' | 'kades' | 'hero') => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -167,20 +164,16 @@ export const VillageProfileManager: React.FC = () => {
         } else if (target === 'kades') {
           handleChange('kadesPhotoUrl', resolvedUrl);
           await updateVillageProfile({ kadesPhotoUrl: resolvedUrl });
-        } else if (target === 'sadewa') {
-          handleChange('sadewaLogoUrl', resolvedUrl);
-          await updateVillageProfile({ sadewaLogoUrl: resolvedUrl });
-        } else if (target === 'sadewaIcon') {
-          handleChange('sadewaIconUrl', resolvedUrl);
-          await updateVillageProfile({ sadewaIconUrl: resolvedUrl });
+        } else if (target === 'hero') {
+          handleChange('heroBackgroundUrl', resolvedUrl);
+          await updateVillageProfile({ heroBackgroundUrl: resolvedUrl });
         }
         const targetLabelMap: Record<string, string> = {
           kades: 'Foto Kepala Desa',
           village: 'Logo Desa',
           regency: 'Lambang Daerah',
           signature: 'Tanda Tangan Kades',
-          sadewa: 'Logo Branding Njul',
-          sadewaIcon: 'Ikon Branding Njul'
+          hero: 'Banner Utama Beranda'
         };
         const targetLabel = targetLabelMap[target] || 'Berkas';
         const statsInfo = result.stats
@@ -202,17 +195,43 @@ export const VillageProfileManager: React.FC = () => {
     }
   };
 
+  const handleExportHeroBannerPdf = async () => {
+    const heroUrl = (formData.heroBackgroundUrl || '').trim();
+    if (!heroUrl) {
+      addToast('warning', 'Banner Belum Diunggah', 'Unggah foto Banner Utama Beranda terlebih dahulu sebelum mencetak PDF.');
+      return;
+    }
+
+    setIsExportingHeroPdf(true);
+    try {
+      const slug = (formData.villageName || 'Desa')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+      await exportBannerImageToPDF(heroUrl, {
+        fileName: `Banner_Utama_${slug}_${new Date().toISOString().substring(0, 10)}.pdf`,
+        title: `Banner Utama - ${formData.villageName || 'Pemerintah Desa'}`,
+        marginMm: 10
+      });
+      addToast('success', 'PDF Banner Berhasil Dibuat', 'Dokumen PDF Banner Utama telah diunduh dengan orientasi proporsional.');
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      addToast('error', 'Gagal Cetak PDF Banner', errMsg || 'Tidak dapat memproses gambar banner ke PDF.');
+    } finally {
+      setIsExportingHeroPdf(false);
+    }
+  };
+
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setIsSaving(true);
     try {
       const payload: Partial<VillageProfile> = { ...formData };
-      if (currentUser?.role !== 'super_admin') {
-        delete payload.sadewaLogoUrl;
-        delete payload.sadewaIconUrl;
-      }
+      // Logo Induk SADEWA & Favicon hanya dikelola terpusat di Portal Platform (Owner/Dev)
+      delete payload.sadewaLogoUrl;
+      delete payload.sadewaIconUrl;
       await updateVillageProfile(payload);
-      addToast('success', 'Profil Desa Diperbarui', 'Seluruh data profil desa telah berhasil disimpan secara permanen ke database.');
+      addToast('success', 'Pengaturan Desa Diperbarui', 'Seluruh data pengaturan dan identitas desa telah berhasil disimpan secara permanen ke database.');
     } catch (err: unknown) {
       console.error('Submit profile error:', err);
       const errMsg = err instanceof Error ? err.message : String(err);
@@ -276,13 +295,13 @@ export const VillageProfileManager: React.FC = () => {
         <div>
           <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase tracking-wider mb-1">
             <Building2 className="w-3.5 h-3.5" />
-            <span>Master Pengaturan Desa Terpadu</span>
+            <span>Setting &amp; Identitas Desa</span>
           </div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            Identitas, Narasi, Kontak & Kop Surat Resmi
+            Pengaturan Desa, Kop Surat &amp; Banner Beranda
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Kelola profil wilayah, visi misi, kontak darurat, hero banner, dan kop surat legalitas dokumen desa.
+            Pusat pengaturan identitas wilayah, kop surat resmi, logo &amp; tanda tangan, banner utama beranda, kontak layanan, visi misi, serta sambutan kepala desa.
           </p>
         </div>
 
@@ -445,6 +464,19 @@ export const VillageProfileManager: React.FC = () => {
           >
             <PenTool className="w-4 h-4" />
             <span>Kop & Tanda Tangan</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveSubTab('banner')}
+            className={`pb-3 text-xs font-bold flex items-center gap-1.5 transition-colors border-b-2 whitespace-nowrap cursor-pointer ${
+              activeSubTab === 'banner'
+                ? 'border-emerald-600 text-emerald-800'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Home className="w-4 h-4" />
+            <span>Banner &amp; Beranda</span>
           </button>
 
           <button
@@ -1005,6 +1037,182 @@ export const VillageProfileManager: React.FC = () => {
           </div>
         )}
 
+        {/* TAB 3.5: BANNER UTAMA BERANDA (HERO SECTION) */}
+        {activeSubTab === 'banner' && (
+          <div className="space-y-6">
+            <div className="p-5 rounded-2xl border border-emerald-200 bg-emerald-50/40 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                    <ImageIcon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                      Banner Utama Beranda (Hero Section)
+                    </h4>
+                    <p className="text-[11px] text-slate-600">
+                      Gambar latar utama pada halaman depan portal publik desa. Tersimpan otomatis ke server setelah diunggah.
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[10px] text-emerald-800 font-semibold bg-emerald-100/80 px-2.5 py-1 rounded-full border border-emerald-200 w-fit">
+                  Rekomendasi 1600×900 px (Landscape)
+                </span>
+              </div>
+
+              {/* Preview & Upload Actions */}
+              <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4">
+                <div className="relative w-full aspect-[21/9] min-h-[160px] rounded-xl overflow-hidden border border-slate-200 bg-slate-900 flex items-center justify-center">
+                  {formData.heroBackgroundUrl && formData.heroBackgroundUrl.trim() !== '' ? (
+                    <>
+                      <img
+                        src={formData.heroBackgroundUrl.trim()}
+                        alt="Pratinjau Banner Utama Beranda"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/25 to-transparent flex flex-col justify-end p-4 text-white">
+                        {formData.heroBadgeText && (
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300 mb-1">
+                            {formData.heroBadgeText}
+                          </span>
+                        )}
+                        <p className="text-sm sm:text-base font-extrabold leading-snug line-clamp-1">
+                          {formData.heroTitle || 'Selamat Datang di Portal Desa'}
+                        </p>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-center text-slate-400 px-4">
+                      <ImageIcon className="w-8 h-8 mx-auto mb-1.5 opacity-50" />
+                      <p className="text-xs font-semibold text-slate-300">Belum ada gambar banner khusus (menggunakan latar bawaan)</p>
+                      <p className="text-[10px] text-slate-400 mt-0.5">Unggah foto kantor desa atau pemandangan terbaik untuk beranda publik.</p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="file"
+                    ref={heroBackgroundInputRef}
+                    onChange={(e) => handleFileUpload(e, 'hero')}
+                    accept="image/png,image/jpeg,image/webp,image/jpg"
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => heroBackgroundInputRef.current?.click()}
+                    disabled={uploadingTarget === 'hero'}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors disabled:opacity-50"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{uploadingTarget === 'hero' ? 'Mengunggah Banner...' : 'Unggah Banner Utama'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleExportHeroBannerPdf}
+                    disabled={isExportingHeroPdf || !(formData.heroBackgroundUrl || '').trim()}
+                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>{isExportingHeroPdf ? 'Memproses PDF...' : 'Cetak Banner (PDF)'}</span>
+                  </button>
+
+                  {formData.heroBackgroundUrl && formData.heroBackgroundUrl.trim() !== '' && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        handleChange('heroBackgroundUrl', '');
+                        await updateVillageProfile({ heroBackgroundUrl: '' });
+                        addToast('info', 'Banner Dihapus', 'Latar banner khusus telah dihapus dan dikembalikan ke bawaan sistem.');
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold flex items-center gap-1.5 border border-rose-200 cursor-pointer transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Hapus Banner</span>
+                    </button>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                    Atau Tautan URL Gambar Banner:
+                  </label>
+                  <input
+                    type="url"
+                    placeholder="https://..."
+                    value={formData.heroBackgroundUrl || ''}
+                    onChange={(e) => handleChange('heroBackgroundUrl', e.target.value)}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-1 focus:ring-emerald-600 bg-slate-50 focus:bg-white"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Hero Visibility & Copywriting Controls */}
+            <div className="p-5 rounded-2xl border border-slate-200 bg-slate-50 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900">Teks &amp; Visibilitas Hero Beranda</h4>
+                  <p className="text-[11px] text-slate-500">
+                    Atur judul utama, lencana tagline, serta tampil/sembunyinya bagian Hero pada halaman depan.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-2 cursor-pointer select-none bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={formData.heroIsActive !== false}
+                    onChange={(e) => handleChange('heroIsActive', e.target.checked)}
+                    className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
+                  />
+                  <span className="text-xs font-bold text-slate-800">Tampilkan Hero Banner</span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Lencana / Tagline Atas Hero:
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Contoh: Portal Pelayanan Publik Desa Mandiri"
+                    value={formData.heroBadgeText || ''}
+                    onChange={(e) => handleChange('heroBadgeText', e.target.value)}
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white font-medium"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Judul Utama Hero Beranda:
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Contoh: Selamat Datang di Portal Desa Pulau Betung"
+                    value={formData.heroTitle || ''}
+                    onChange={(e) => handleChange('heroTitle', e.target.value)}
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white font-medium"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Subjudul / Deskripsi Singkat Hero:
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="Kecamatan Pemayung, Kabupaten Batang Hari, Provinsi Jambi — Akses pelayanan publik..."
+                    value={formData.heroSubtitle || ''}
+                    onChange={(e) => handleChange('heroSubtitle', e.target.value)}
+                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* TAB 4: VISI, MISI, SEJARAH, BATAS & STATISTIK */}
         {activeSubTab === 'visi_misi' && (
           <div className="space-y-6">
@@ -1343,89 +1551,6 @@ export const VillageProfileManager: React.FC = () => {
           </button>
         </div>
       </div>
-
-      {/* DANGER ZONE: Wipe all dummy data (Super Admin Only) */}
-      {currentUser?.role === 'super_admin' && (
-        <div className="mt-8 border border-rose-200 bg-rose-50 rounded-3xl p-6 relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-8 opacity-5">
-            <AlertTriangle className="w-48 h-48 text-rose-900" />
-          </div>
-          <div className="relative z-10 space-y-4">
-            <div className="flex items-center space-x-3 text-rose-700">
-              <AlertTriangle className="w-6 h-6" />
-              <h3 className="text-sm font-bold">Zona Bahaya (Danger Zone)</h3>
-            </div>
-            <p className="text-xs text-rose-800/80 max-w-2xl leading-relaxed font-medium">
-              Tindakan di bawah ini akan <strong>menghapus seluruh data pengujian/dummy</strong> yang ada di sistem SADEWA (Termasuk data permohonan surat, berita, aparatur dummy, keluhan, dll). Hanya jalankan ini jika Anda bersiap untuk <strong>Go-Live / Peluncuran Resmi</strong> ke server produksi dengan domain asli.
-            </p>
-            {!showDangerConfirm ? (
-              <button
-                type="button"
-                onClick={() => setShowDangerConfirm(true)}
-                className="mt-4 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl flex items-center space-x-2 transition-all shadow-sm cursor-pointer"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span>Format & Bersihkan Sistem (Persiapan Go-Live)</span>
-              </button>
-            ) : (
-              <div className="mt-4 p-4 rounded-2xl bg-white border border-rose-200 max-w-md space-y-3">
-                <p className="text-xs font-bold text-rose-800">Konfirmasi Keamanan Reset Sistem</p>
-                <input
-                  type="text"
-                  value={dangerConfirmText}
-                  onChange={(e) => setDangerConfirmText(e.target.value)}
-                  placeholder='Ketik "RESET"'
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-rose-200 focus:border-rose-500 outline-none font-bold uppercase"
-                />
-                <input
-                  type="password"
-                  value={dangerPassword}
-                  onChange={(e) => setDangerPassword(e.target.value)}
-                  placeholder="Password Super Admin"
-                  autoComplete="current-password"
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-rose-200 focus:border-rose-500 outline-none"
-                />
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowDangerConfirm(false);
-                      setDangerConfirmText('');
-                      setDangerPassword('');
-                    }}
-                    className="px-3 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold cursor-pointer"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isResettingDanger || dangerConfirmText !== 'RESET' || !dangerPassword.trim()}
-                    onClick={async () => {
-                      setIsResettingDanger(true);
-                      const result = await resetAllDataToDefault(dangerPassword, dangerConfirmText);
-                      setIsResettingDanger(false);
-                      if (result.success) {
-                        setDangerPassword('');
-                        setDangerConfirmText('');
-                        setShowDangerConfirm(false);
-                        addToast('success', 'Sistem Di-reset', 'Seluruh data demo telah dihapus. Sistem siap untuk Go-Live.');
-                        setTimeout(() => {
-                          window.location.reload();
-                        }, 1500);
-                      } else {
-                        addToast('error', 'Reset Gagal', result.error || 'Otorisasi gagal.');
-                      }
-                    }}
-                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold cursor-pointer"
-                  >
-                    {isResettingDanger ? 'Memproses...' : 'Eksekusi Reset'}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -10,10 +10,7 @@
 // 5. Menjadwalkan tugas otomatis (Cron Job) seperti backup database berkala.
 // ============================================================================
 
-import dotenv from 'dotenv';
-// Muat konfigurasi dari berkas .env ke dalam process.env
-dotenv.config();
-
+import 'dotenv/config';
 import express from 'express';
 import http from 'http';
 import path from 'path';

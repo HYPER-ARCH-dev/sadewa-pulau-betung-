@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   RotateCcw,
   Trash2,
@@ -14,16 +14,12 @@ import {
   AlertTriangle,
   RefreshCw,
   CheckCircle2,
-  FileSpreadsheet,
-  Upload,
-  Lock,
-  Zap
+  FileSpreadsheet
 } from 'lucide-react';
 import { DeletedServiceRequestRecord } from '../../types';
 import { useData } from '../../context/DataContext';
 import { useApp } from '../../context/AppContext';
 import { getLetterClassification } from '../../utils/letterNumbering';
-import { uploadImageService } from '../../services/uploadService';
 
 interface DeletedLettersLogTableProps {
   onBackToArchives?: () => void;
@@ -39,7 +35,7 @@ export const DeletedLettersLogTable: React.FC<DeletedLettersLogTableProps> = ({
     clearAllDeletedServiceRequests,
     currentUser
   } = useData();
-  const { addToast, villageProfile, updateVillageProfile } = useApp();
+  const { addToast } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedReasonFilter, setSelectedReasonFilter] = useState('all');
@@ -48,42 +44,6 @@ export const DeletedLettersLogTable: React.FC<DeletedLettersLogTableProps> = ({
   const [wipeConfirmItem, setWipeConfirmItem] = useState<DeletedServiceRequestRecord | null>(null);
   const [isClearAllModalOpen, setIsClearAllModalOpen] = useState(false);
   const [isRestoringId, setIsRestoringId] = useState<string | null>(null);
-
-  // System Branding upload state for Super Admin (Panel Log Keamanan)
-  const [uploadingTarget, setUploadingTarget] = useState<'sadewa' | 'sadewaIcon' | null>(null);
-  const sadewaLogoInputRef = useRef<HTMLInputElement>(null);
-  const sadewaIconInputRef = useRef<HTMLInputElement>(null);
-
-  const handleBrandingUpload = async (e: React.ChangeEvent<HTMLInputElement>, target: 'sadewa' | 'sadewaIcon') => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 10 * 1024 * 1024) {
-      addToast('error', 'Ukuran Terlalu Besar', 'Maksimal ukuran berkas adalah 10MB.');
-      return;
-    }
-
-    setUploadingTarget(target);
-    try {
-      const result = await uploadImageService(file);
-      if (result.success && result.url) {
-        if (target === 'sadewa') {
-          await updateVillageProfile({ sadewaLogoUrl: result.url });
-          addToast('success', 'Logo SADEWA Diperbarui', 'Logo branding sistem berhasil diperbarui.');
-        } else {
-          await updateVillageProfile({ sadewaIconUrl: result.url });
-          addToast('success', 'Ikon SADEWA Diperbarui', 'Ikon branding sistem berhasil diperbarui.');
-        }
-      } else {
-        addToast('error', 'Gagal Unggah', result.error || 'Gagal memproses gambar branding.');
-      }
-    } catch (err: any) {
-      addToast('error', 'Kesalahan Sistem', err?.message || 'Gagal mengunggah berkas.');
-    } finally {
-      setUploadingTarget(null);
-      if (e.target) e.target.value = '';
-    }
-  };
 
   // Available letter types in deleted logs
   const availableTypes = useMemo(() => {
@@ -337,90 +297,6 @@ export const DeletedLettersLogTable: React.FC<DeletedLettersLogTableProps> = ({
           </div>
         </div>
       </div>
-
-      {/* Super Admin Branding Upload Card (Panel Log Keamanan) */}
-      {currentUser?.role === 'super_admin' && (
-        <div className="bg-slate-900 rounded-3xl border border-slate-800 p-6 text-white shadow-xl space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-300 flex items-center justify-center border border-purple-500/30 shrink-0">
-                <Lock className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="font-extrabold text-sm text-white flex items-center gap-2">
-                  Pengaturan Logo Branding System SADEWA
-                </h3>
-                <p className="text-[11px] text-slate-400">
-                  Panel khusus Super Admin untuk mengunggah logo &amp; ikon branding sistem SADEWA. Kop Surat Desa terpisah &amp; 100% aman.
-                </p>
-              </div>
-            </div>
-            <span className="text-[10px] font-black bg-purple-500/20 text-purple-300 border border-purple-500/30 px-3 py-1 rounded-full uppercase tracking-wider self-start sm:self-auto">
-              Khusus Super Admin
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-            {/* Logo Induk SADEWA */}
-            <div className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-3">
-              <label className="block text-xs font-bold text-slate-200">
-                Logo Induk SADEWA (Footer &amp; Sidebar Aplikasi):
-              </label>
-              <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-2xl border border-slate-700 bg-slate-950 flex items-center justify-center p-2 shrink-0">
-                  {villageProfile?.sadewaLogoUrl && villageProfile.sadewaLogoUrl.length > 10 ? (
-                    <img src={villageProfile.sadewaLogoUrl} alt="Logo SADEWA" className="max-w-full max-h-full object-contain" />
-                  ) : (
-                    <Zap className="w-6 h-6 text-purple-400" />
-                  )}
-                </div>
-                <div className="flex-1 space-y-1">
-                  <input type="file" ref={sadewaLogoInputRef} onChange={(e) => handleBrandingUpload(e, 'sadewa')} accept="image/*" className="hidden" />
-                  <button
-                    type="button"
-                    onClick={() => sadewaLogoInputRef.current?.click()}
-                    disabled={uploadingTarget === 'sadewa'}
-                    className="w-full px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-purple-900/30"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>{uploadingTarget === 'sadewa' ? 'Mengunggah...' : 'Unggah Logo Branding'}</span>
-                  </button>
-                  <p className="text-[10px] text-slate-400">PNG Transparan / SVG (Maks 10MB)</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Ikon Simbol SADEWA */}
-            <div className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-3">
-              <label className="block text-xs font-bold text-slate-200">
-                Ikon Simbol SADEWA (Header Mobile &amp; Favicon):
-              </label>
-              <div className="flex items-center gap-3">
-                <div className="w-14 h-14 rounded-2xl border border-slate-700 bg-slate-950 flex items-center justify-center p-2 shrink-0">
-                  {villageProfile?.sadewaIconUrl && villageProfile.sadewaIconUrl.length > 10 ? (
-                    <img src={villageProfile.sadewaIconUrl} alt="Ikon SADEWA" className="max-w-full max-h-full object-contain" />
-                  ) : (
-                    <ShieldCheck className="w-6 h-6 text-purple-400" />
-                  )}
-                </div>
-                <div className="flex-1 space-y-1">
-                  <input type="file" ref={sadewaIconInputRef} onChange={(e) => handleBrandingUpload(e, 'sadewaIcon')} accept="image/*" className="hidden" />
-                  <button
-                    type="button"
-                    onClick={() => sadewaIconInputRef.current?.click()}
-                    disabled={uploadingTarget === 'sadewaIcon'}
-                    className="w-full px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-purple-900/30"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>{uploadingTarget === 'sadewaIcon' ? 'Mengunggah...' : 'Unggah Ikon Simbol'}</span>
-                  </button>
-                  <p className="text-[10px] text-slate-400">Rasio 1:1 Persegi (Maks 10MB)</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Filter and Search Bar */}
       <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs space-y-4">

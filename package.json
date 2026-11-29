@@ -20,7 +20,7 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@google/genai": "^2.4.0",
+    "@google/genai": "^3.6.1",
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "@prisma/client": "^6.4.1",
     "@supabase/server": "^1.9.2",

@@ -21,7 +21,9 @@ import {
   Menu,
   ArrowLeft,
   Ban,
-  PlayCircle
+  PlayCircle,
+  Palette,
+  Upload
 } from 'lucide-react';
 import {
   addPlatformCustomDomain,
@@ -31,12 +33,14 @@ import {
   deletePlatformCustomDomain,
   fetchPlatformAuditLogs,
   fetchPlatformBootstrapStatus,
+  fetchPlatformBranding,
   fetchPlatformOverview,
   fetchPlatformTenants,
   loginPlatformAdmin,
   logoutPlatformAdmin,
   onPlatformUnauthorized,
   PlatformAuditLogItem,
+  PlatformBrandingConfig,
   PlatformDomainRecord,
   PlatformOverviewStats,
   PlatformTenantRecord,
@@ -46,11 +50,14 @@ import {
   savePlatformDedicatedDb,
   testPlatformDedicatedDb,
   triggerPlatformTenantBackup,
+  updatePlatformBranding,
   updatePlatformTenantStatus,
+  uploadPlatformBrandingAsset,
   verifyPlatformDomainDns
 } from '../../services/platformApi';
+import { SadewaHouseLogo } from '../common/SadewaHouseLogo';
 
-type PlatformSection = 'overview' | 'tenants' | 'domains' | 'databases' | 'audit';
+type PlatformSection = 'overview' | 'tenants' | 'domains' | 'databases' | 'branding' | 'audit';
 
 function formatTimestampId(value: string | null | undefined): string {
   if (!value) return '—';
@@ -178,6 +185,20 @@ export const PlatformPortal: React.FC = () => {
   const [isRevokingDb, setIsRevokingDb] = useState(false);
   const [isBackingUpTenant, setIsBackingUpTenant] = useState(false);
 
+  // Global Platform Branding (Logo Induk SADEWA & Favicon)
+  const [branding, setBranding] = useState<PlatformBrandingConfig>({
+    sadewaLogoUrl: '',
+    sadewaIconUrl: '',
+    updatedAt: null,
+    updatedBy: null
+  });
+  const [logoUrlDraft, setLogoUrlDraft] = useState('');
+  const [iconUrlDraft, setIconUrlDraft] = useState('');
+  const [uploadingBranding, setUploadingBranding] = useState<'sadewaLogo' | 'sadewaIcon' | null>(null);
+  const [savingBranding, setSavingBranding] = useState(false);
+  const logoUploadRef = React.useRef<HTMLInputElement>(null);
+  const iconUploadRef = React.useRef<HTMLInputElement>(null);
+
   useEffect(() => {
     document.title = 'SADEWA Control Plane | Manajemen Multi-Tenant SaaS';
     onPlatformUnauthorized(() => {
@@ -214,10 +235,11 @@ export const PlatformPortal: React.FC = () => {
     if (!user) return;
     setIsLoadingData(true);
     try {
-      const [overviewRes, tenantsRes, logsRes] = await Promise.all([
+      const [overviewRes, tenantsRes, logsRes, brandingRes] = await Promise.all([
         fetchPlatformOverview(),
         fetchPlatformTenants(),
-        fetchPlatformAuditLogs(undefined, 80)
+        fetchPlatformAuditLogs(undefined, 80),
+        fetchPlatformBranding()
       ]);
       if (overviewRes.success) {
         setOverviewStats(overviewRes.stats);
@@ -235,6 +257,11 @@ export const PlatformPortal: React.FC = () => {
       }
       if (logsRes.success && Array.isArray(logsRes.logs)) {
         setAuditLogs(logsRes.logs);
+      }
+      if (brandingRes.success && brandingRes.branding) {
+        setBranding(brandingRes.branding);
+        setLogoUrlDraft(brandingRes.branding.sadewaLogoUrl || '');
+        setIconUrlDraft(brandingRes.branding.sadewaIconUrl || '');
       }
     } finally {
       setIsLoadingData(false);
@@ -276,6 +303,66 @@ export const PlatformPortal: React.FC = () => {
     navigator.clipboard?.writeText(val);
     setCopiedText(val);
     setTimeout(() => setCopiedText(null), 1800);
+  };
+
+  const handleBrandingUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    target: 'sadewaLogo' | 'sadewaIcon'
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setFeedbackBanner({ type: 'error', message: 'Ukuran berkas logo maksimal 5MB.' });
+      e.target.value = '';
+      return;
+    }
+    setUploadingBranding(target);
+    setFeedbackBanner(null);
+    try {
+      const res = await uploadPlatformBrandingAsset(file, target);
+      if (!res.success || !res.branding) {
+        setFeedbackBanner({ type: 'error', message: res.error || 'Gagal mengunggah logo platform.' });
+        return;
+      }
+      setBranding(res.branding);
+      setLogoUrlDraft(res.branding.sadewaLogoUrl || '');
+      setIconUrlDraft(res.branding.sadewaIconUrl || '');
+      setFeedbackBanner({
+        type: 'success',
+        message: `${target === 'sadewaIcon' ? 'Favicon / Ikon Simbol' : 'Logo Induk SADEWA'} berhasil diperbarui secara global.`
+      });
+      loadDashboardData();
+    } finally {
+      setUploadingBranding(null);
+      e.target.value = '';
+    }
+  };
+
+  const handleSaveBrandingUrls = async (override?: { sadewaLogoUrl?: string; sadewaIconUrl?: string }) => {
+    setSavingBranding(true);
+    setFeedbackBanner(null);
+    try {
+      const nextLogo = override?.sadewaLogoUrl !== undefined ? override.sadewaLogoUrl : logoUrlDraft.trim();
+      const nextIcon = override?.sadewaIconUrl !== undefined ? override.sadewaIconUrl : iconUrlDraft.trim();
+      const res = await updatePlatformBranding({
+        sadewaLogoUrl: nextLogo,
+        sadewaIconUrl: nextIcon
+      });
+      if (!res.success || !res.branding) {
+        setFeedbackBanner({ type: 'error', message: res.error || 'Gagal menyimpan konfigurasi branding platform.' });
+        return;
+      }
+      setBranding(res.branding);
+      setLogoUrlDraft(res.branding.sadewaLogoUrl || '');
+      setIconUrlDraft(res.branding.sadewaIconUrl || '');
+      setFeedbackBanner({
+        type: 'success',
+        message: 'Konfigurasi Logo Induk SADEWA dan Favicon global berhasil disimpan.'
+      });
+      loadDashboardData();
+    } finally {
+      setSavingBranding(false);
+    }
   };
 
   const handleBootstrapSubmit = async (e: React.FormEvent) => {
@@ -761,6 +848,7 @@ export const PlatformPortal: React.FC = () => {
     tenants: 'Direktori Tenant Desa',
     domains: 'Custom Domain & Verifikasi DNS',
     databases: 'Dedicated Database & Rotasi Kredensial',
+    branding: 'Logo Induk SADEWA & Favicon',
     audit: 'Log Audit Control Plane'
   };
 
@@ -769,6 +857,7 @@ export const PlatformPortal: React.FC = () => {
     { id: 'tenants', label: 'Direktori Desa', icon: Building2 },
     { id: 'domains', label: 'Custom Domain & DNS', icon: Globe },
     { id: 'databases', label: 'Dedicated Database', icon: Database },
+    { id: 'branding', label: 'Branding & Favicon', icon: Palette },
     { id: 'audit', label: 'Log Audit Platform', icon: ScrollText }
   ];
 
@@ -782,9 +871,15 @@ export const PlatformPortal: React.FC = () => {
       >
         <div className="h-16 px-5 border-b border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
+            {branding.sadewaIconUrl ? (
+              <img
+                src={branding.sadewaIconUrl}
+                alt="Ikon SADEWA"
+                className="w-8 h-8 object-contain"
+              />
+            ) : (
+              <SadewaHouseLogo size={30} className="text-emerald-400" />
+            )}
             <div>
               <p className="text-xs font-bold tracking-wide text-white">SADEWA</p>
               <p className="text-[11px] text-slate-400">Control Plane</p>
@@ -1191,6 +1286,223 @@ export const PlatformPortal: React.FC = () => {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          )}
+
+          {/* SECTION 4B: BRANDING & FAVICON (OWNER / DEV ONLY) */}
+          {activeSection === 'branding' && (
+            <div className="space-y-6">
+              <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    Identitas Merek Global SADEWA
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+                    Kelola Logo Induk SADEWA dan Favicon aplikasi yang tampil seragam di seluruh portal desa. Pengaturan ini terisolasi dari dasbor admin desa dan hanya dapat diubah oleh Owner/Dev (<span className="font-mono">platform_super_admin</span>).
+                  </p>
+                </div>
+                {branding.updatedAt && (
+                  <div className="text-[11px] text-slate-500 font-mono tabular-nums shrink-0 text-left sm:text-right">
+                    <p>Diperbarui {formatTimestampId(branding.updatedAt)}</p>
+                    {branding.updatedBy && <p className="text-slate-700">Oleh {branding.updatedBy}</p>}
+                  </div>
+                )}
+              </div>
+
+              {user.role !== 'platform_super_admin' && (
+                <div className="px-4 py-3 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-900 flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>Mode baca saja: hanya peran <span className="font-mono font-semibold">platform_super_admin</span> (Owner/Dev) yang dapat mengubah aset merek global.</span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Logo Induk SADEWA */}
+                <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-900">Logo Induk SADEWA</h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Digunakan di layar masuk admin, splash screen, footer, dan dokumen platform.
+                      </p>
+                    </div>
+                    {branding.sadewaLogoUrl && user.role === 'platform_super_admin' && (
+                      <button
+                        type="button"
+                        disabled={savingBranding}
+                        onClick={() => handleSaveBrandingUrls({ sadewaLogoUrl: '' })}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-medium cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Reset</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="h-32 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center p-5">
+                    {branding.sadewaLogoUrl ? (
+                      <img
+                        src={branding.sadewaLogoUrl}
+                        alt="Pratinjau Logo Induk SADEWA"
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    ) : (
+                      <div className="flex items-center gap-3 text-white">
+                        <SadewaHouseLogo size={42} className="text-emerald-400" />
+                        <div>
+                          <p className="text-sm font-bold tracking-wider">SADEWA</p>
+                          <p className="text-[11px] text-slate-400">Vektor Bawaan Sistem</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <input
+                    type="file"
+                    ref={logoUploadRef}
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    onChange={(e) => handleBrandingUpload(e, 'sadewaLogo')}
+                    className="hidden"
+                  />
+
+                  <div className="space-y-2.5">
+                    {user.role === 'platform_super_admin' && (
+                      <button
+                        type="button"
+                        onClick={() => logoUploadRef.current?.click()}
+                        disabled={uploadingBranding === 'sadewaLogo'}
+                        className="w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>
+                          {uploadingBranding === 'sadewaLogo'
+                            ? 'Mengunggah Logo Induk...'
+                            : 'Unggah Logo Induk (PNG / SVG / WebP)'}
+                        </span>
+                      </button>
+                    )}
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="url"
+                        value={logoUrlDraft}
+                        onChange={(e) => setLogoUrlDraft(e.target.value)}
+                        disabled={user.role !== 'platform_super_admin'}
+                        placeholder="Atau tautan URL langsung (https://... atau /uploads/...)"
+                        className="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 font-mono disabled:bg-slate-100 focus:outline-none focus:border-emerald-600"
+                      />
+                      {user.role === 'platform_super_admin' && (
+                        <button
+                          type="button"
+                          disabled={savingBranding}
+                          onClick={() => handleSaveBrandingUrls({ sadewaLogoUrl: logoUrlDraft.trim() })}
+                          className="px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer shrink-0"
+                        >
+                          Simpan URL
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Favicon & Ikon Simbol SADEWA */}
+                <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-900">Ikon Simbol &amp; Favicon</h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Tampil di tab browser, jendela verifikasi dokumen, dan header ringkas. Rasio 1:1.
+                      </p>
+                    </div>
+                    {branding.sadewaIconUrl && user.role === 'platform_super_admin' && (
+                      <button
+                        type="button"
+                        disabled={savingBranding}
+                        onClick={() => handleSaveBrandingUrls({ sadewaIconUrl: '' })}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-medium cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Reset</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="h-32 rounded-xl bg-slate-950 border border-slate-800 flex flex-col items-center justify-center p-4 gap-2">
+                      {branding.sadewaIconUrl ? (
+                        <img
+                          src={branding.sadewaIconUrl}
+                          alt="Pratinjau Favicon Gelap"
+                          className="w-12 h-12 object-contain"
+                        />
+                      ) : (
+                        <SadewaHouseLogo size={48} className="text-emerald-400" />
+                      )}
+                      <span className="text-[11px] text-slate-400">Latar Gelap</span>
+                    </div>
+
+                    <div className="h-32 rounded-xl bg-slate-100 border border-slate-200 flex flex-col items-center justify-center p-4 gap-2">
+                      {branding.sadewaIconUrl ? (
+                        <img
+                          src={branding.sadewaIconUrl}
+                          alt="Pratinjau Favicon Terang"
+                          className="w-12 h-12 object-contain"
+                        />
+                      ) : (
+                        <SadewaHouseLogo size={48} className="text-[#0B6A3E]" />
+                      )}
+                      <span className="text-[11px] text-slate-500">Latar Terang</span>
+                    </div>
+                  </div>
+
+                  <input
+                    type="file"
+                    ref={iconUploadRef}
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    onChange={(e) => handleBrandingUpload(e, 'sadewaIcon')}
+                    className="hidden"
+                  />
+
+                  <div className="space-y-2.5">
+                    {user.role === 'platform_super_admin' && (
+                      <button
+                        type="button"
+                        onClick={() => iconUploadRef.current?.click()}
+                        disabled={uploadingBranding === 'sadewaIcon'}
+                        className="w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>
+                          {uploadingBranding === 'sadewaIcon'
+                            ? 'Mengunggah Favicon...'
+                            : 'Unggah Favicon / Ikon (SVG / PNG 1:1)'}
+                        </span>
+                      </button>
+                    )}
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="url"
+                        value={iconUrlDraft}
+                        onChange={(e) => setIconUrlDraft(e.target.value)}
+                        disabled={user.role !== 'platform_super_admin'}
+                        placeholder="Atau tautan URL langsung (https://... atau /favicon.svg)"
+                        className="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-800 font-mono disabled:bg-slate-100 focus:outline-none focus:border-emerald-600"
+                      />
+                      {user.role === 'platform_super_admin' && (
+                        <button
+                          type="button"
+                          disabled={savingBranding}
+                          onClick={() => handleSaveBrandingUrls({ sadewaIconUrl: iconUrlDraft.trim() })}
+                          className="px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer shrink-0"
+                        >
+                          Simpan URL
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           )}

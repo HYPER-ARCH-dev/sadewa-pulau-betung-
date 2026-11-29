@@ -59,12 +59,15 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
     submitServiceRequest,
     selectedServiceId,
     setSelectedServiceId,
+    pendingLetterDraft,
+    setPendingLetterDraft,
     territories,
     villageProfile,
     addToast
   } = useApp();
 
   const [activeService, setActiveService] = useState<VillageService | null>(null);
+  const [panjulDraftBanner, setPanjulDraftBanner] = useState<{ serviceName: string; filledCount: number } | null>(null);
 
   // Form states
   const [citizenName, setCitizenName] = useState('');
@@ -154,9 +157,101 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
     }
   }, [selectedServiceId, services, activeService]);
 
+  // Hydrate autofill draft prepared by PANJUL Assistant
+  useEffect(() => {
+    if (!pendingLetterDraft || !services || services.length === 0) return;
+
+    const reqId = (pendingLetterDraft.serviceId || '').trim().toLowerCase();
+    const reqName = (pendingLetterDraft.serviceName || '').trim().toLowerCase();
+
+    const matchedSvc =
+      services.find((item) => reqId && item.id.toLowerCase() === reqId) ||
+      services.find((item) => reqName && item.name.toLowerCase() === reqName) ||
+      services.find((item) => reqName && item.name.toLowerCase().includes(reqName)) ||
+      services.find((item) => reqName && reqName.includes(item.name.toLowerCase().replace(/^surat (keterangan|pengantar)\s+/i, '')));
+
+    if (matchedSvc) {
+      setActiveService(matchedSvc);
+      setSelectedServiceId(matchedSvc.id);
+    }
+
+    let filledCount = 0;
+    if (pendingLetterDraft.citizenName) {
+      setCitizenName(pendingLetterDraft.citizenName);
+      filledCount++;
+    }
+    if (pendingLetterDraft.citizenNik) {
+      setCitizenNik(pendingLetterDraft.citizenNik);
+      filledCount++;
+    }
+    if (pendingLetterDraft.citizenGender) {
+      setCitizenGender(pendingLetterDraft.citizenGender);
+      filledCount++;
+    }
+    if (pendingLetterDraft.citizenBirthPlace) {
+      setCitizenBirthPlace(pendingLetterDraft.citizenBirthPlace);
+      filledCount++;
+    }
+    if (pendingLetterDraft.citizenBirthDate) {
+      setCitizenBirthDate(pendingLetterDraft.citizenBirthDate);
+      filledCount++;
+    }
+    if (pendingLetterDraft.phone) {
+      setPhone(pendingLetterDraft.phone);
+      filledCount++;
+    }
+    if (pendingLetterDraft.addressDusun) {
+      setAddressDusun(pendingLetterDraft.addressDusun);
+      const addrLower = pendingLetterDraft.addressDusun.toLowerCase();
+      const matchedDusun = territories.find((t) => addrLower.includes(t.name.toLowerCase()));
+      if (matchedDusun) {
+        setSelectedDusunId(matchedDusun.id);
+        const matchedRw = matchedDusun.rws?.find((r) => addrLower.includes(r.name.toLowerCase()));
+        if (matchedRw) {
+          setSelectedRwId(matchedRw.id);
+          const matchedRt = matchedRw.rts?.find((rt) => addrLower.includes(rt.name.toLowerCase()));
+          if (matchedRt) setSelectedRtId(matchedRt.id);
+        }
+      }
+      filledCount++;
+    }
+    if (pendingLetterDraft.notes) {
+      const presetOptions = [
+        'Perizinan Usaha Mikro & Kecil (IUMK) / Izin Usaha Tempat',
+        'Permohonan Izin Mendirikan Bangunan (IMB / PBG) & Penggunaan Lahan',
+        'Dispensasi Nikah & Administrasi KUA Kecamatan',
+        'Izin Keramaian & Acara Kemasyarakatan Skala Besar',
+        'Rekomendasi Bantuan Bencana, Hibah, & Bantuan Sosial Kecamatan'
+      ];
+      setNotes(pendingLetterDraft.notes);
+      if (presetOptions.includes(pendingLetterDraft.notes)) {
+        setPurposeChoice(pendingLetterDraft.notes);
+      } else {
+        setPurposeChoice('custom');
+        setCustomPurpose(pendingLetterDraft.notes);
+      }
+      filledCount++;
+    }
+    if (pendingLetterDraft.extraFields && Object.keys(pendingLetterDraft.extraFields).length > 0) {
+      setExtraFields(pendingLetterDraft.extraFields);
+      filledCount += Object.keys(pendingLetterDraft.extraFields).length;
+    }
+
+    setPanjulDraftBanner({
+      serviceName: matchedSvc?.name || pendingLetterDraft.serviceName,
+      filledCount
+    });
+    addToast(
+      'success',
+      'Form Diisi Otomatis oleh PANJUL',
+      `Silakan periksa data, unggah KTP, cek pratinjau draf, lalu klik Kirim Permohonan.`
+    );
+    setPendingLetterDraft(null);
+  }, [pendingLetterDraft, services, territories, setSelectedServiceId, setPendingLetterDraft, addToast]);
+
   // Sync initial territory from master data
   useEffect(() => {
-    if (territories && territories.length > 0 && !selectedDusunId) {
+    if (territories && territories.length > 0 && !selectedDusunId && !pendingLetterDraft && !panjulDraftBanner) {
       const firstDusun = territories[0];
       setSelectedDusunId(firstDusun.id);
       const firstRw = firstDusun.rws?.[0];
@@ -169,7 +264,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
         }
       }
     }
-  }, [territories, selectedDusunId]);
+  }, [territories, selectedDusunId, pendingLetterDraft, panjulDraftBanner]);
 
   const handleDusunChange = (dusunId: string) => {
     setSelectedDusunId(dusunId);
@@ -1181,6 +1276,33 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
               <span>Kembali ke Katalog</span>
             </button>
           </div>
+
+          {panjulDraftBanner && (
+            <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <BadgeCheck className="w-5 h-5" />
+                </div>
+                <div className="space-y-0.5">
+                  <p className="text-xs font-extrabold text-emerald-950 dark:text-emerald-100">
+                    Isian Otomatis PANJUL Aktif — {panjulDraftBanner.serviceName}
+                  </p>
+                  <p className="text-[11px] text-emerald-800 dark:text-emerald-300 leading-relaxed">
+                    {panjulDraftBanner.filledCount > 0
+                      ? `${panjulDraftBanner.filledCount} kolom data sudah diisikan. Silakan periksa kembali, unggah foto KTP, klik "Pratinjau Format Surat (Draft)", lalu tekan Kirim Permohonan.`
+                      : `Jenis surat sudah dipilih. Silakan lengkapi data Anda, unggah foto KTP, cek pratinjau draf sementara, lalu kirim permohonan.`}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPanjulDraftBanner(null)}
+                className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:underline self-end sm:self-center shrink-0 cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+          )}
 
           {/* Service Selector Grid */}
           <div className="space-y-3">

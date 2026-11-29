@@ -56,6 +56,8 @@ export interface UserRecord {
   failedLoginCount?: number;
   // lockoutUntil: Menyimpan stempel waktu (ISO) sampai kapan akun dikunci jika mencapai ambang batas gagal login.
   lockoutUntil?: string | null;
+  // tokenVersion: Versi sesi token untuk revokasi saat logout / ubah password.
+  tokenVersion?: number;
 }
 
 export interface VillageProfileRecord {

@@ -266,10 +266,22 @@ router.post('/logout', authenticateToken, async (req: AuthenticatedRequest, res:
   if (req.user) {
     // Naikkan nilai tokenVersion di database agar token lama tidak bisa dipakai lagi (Revocation)
     try {
-      await getPrisma().user.update({
-        where: { id: req.user.userId },
-        data: { tokenVersion: { increment: 1 } }
-      });
+      if (!(await isDatabaseAvailableCached())) {
+        if (isJsonFallbackAllowed()) {
+          const { getDb, saveDb } = await import('../db/database');
+          const db = getDb();
+          const idx = (db.users || []).findIndex((u) => u.id === req.user!.userId);
+          if (idx >= 0) {
+            db.users[idx].tokenVersion = (typeof db.users[idx].tokenVersion === 'number' ? db.users[idx].tokenVersion : 1) + 1;
+            saveDb(db);
+          }
+        }
+      } else {
+        await getPrisma().user.update({
+          where: { id: req.user.userId },
+          data: { tokenVersion: { increment: 1 } }
+        });
+      }
     } catch (err: any) {
       console.warn('⚠️ Gagal menaikkan tokenVersion saat logout:', sanitizeDiagnosticMessage(err?.message || String(err)));
     }
@@ -318,18 +330,44 @@ router.post('/change-password', authenticateToken, async (req: AuthenticatedRequ
     const newSalt = generateSalt();
     const newHash = hashPassword(newPassword, newSalt);
 
-    // Simpan kata sandi baru dan cabut token lama (tokenVersion + 1)
-    const updatedUser = await getPrisma().user.update({
-      where: { id: user.id },
-      data: {
+    let updatedUser: any;
+    if (!(await isDatabaseAvailableCached())) {
+      if (!isJsonFallbackAllowed()) {
+        return res.status(503).json({
+          success: false,
+          error: 'Koneksi database portal desa sedang tidak tersedia. Kata sandi tidak dapat diperbarui.'
+        });
+      }
+      const { getDb, saveDb } = await import('../db/database');
+      const db = getDb();
+      const idx = (db.users || []).findIndex((u) => u.id === user.id);
+      if (idx < 0) {
+        return res.status(404).json({ success: false, error: 'Pengguna tidak ditemukan.' });
+      }
+      db.users[idx] = {
+        ...db.users[idx],
         salt: newSalt,
         passwordHash: newHash,
-        mustChangePassword: false, // Hilangkan kewajiban ganti password
         failedLoginCount: 0,
         lockoutUntil: null,
-        tokenVersion: { increment: 1 } // Matikan semua sesi login lama di perangkat lain
-      },
-    });
+        tokenVersion: (typeof db.users[idx].tokenVersion === 'number' ? db.users[idx].tokenVersion : 1) + 1
+      };
+      saveDb(db);
+      updatedUser = db.users[idx];
+    } else {
+      // Simpan kata sandi baru dan cabut token lama (tokenVersion + 1)
+      updatedUser = await getPrisma().user.update({
+        where: { id: user.id },
+        data: {
+          salt: newSalt,
+          passwordHash: newHash,
+          mustChangePassword: false, // Hilangkan kewajiban ganti password
+          failedLoginCount: 0,
+          lockoutUntil: null,
+          tokenVersion: { increment: 1 } // Matikan semua sesi login lama di perangkat lain
+        }
+      });
+    }
 
     const newToken = createToken(updatedUser as any);
 

@@ -8,6 +8,7 @@ import {
 } from '../db/prisma-helpers';
 import { getCurrentTenantContext } from '../db/tenantContext';
 import { getDb, saveDb } from '../db/database';
+import { getPlatformBrandingSync, overlayPlatformBranding } from '../services/platformBranding';
 import { sanitizeDiagnosticMessage } from '../db/connection-diagnostic';
 import { hashPassword, verifyPassword, verifyToken } from '../auth';
 import { normalizeMapFacilityRecord } from '../utils/facilityNormalizer';
@@ -407,7 +408,7 @@ router.get('/bootstrap', async (req: Request, res: ExpressResponse) => {
           success: true,
           degraded: true,
           data: {
-            profile: db.villageProfile || null,
+            profile: overlayPlatformBranding(db.villageProfile || null, getPlatformBrandingSync()),
             services: (db.services || []).filter((s: any) => s.isActive !== false),
             news: (db.news || []).filter((n: any) => n.isPublished !== false),
             announcements: (db.announcements || []).filter((a: any) => a.isActive !== false),
@@ -630,14 +631,18 @@ router.get('/budgets', async (_req: Request, res: ExpressResponse) => {
 router.get('/profile', async (req: Request, res: ExpressResponse) => {
   try {
     if (!(await isDatabaseAvailableCached())) {
-      const fallback = allowJsonFallback() ? getDb().villageProfile || null : null;
+      const fallback = allowJsonFallback()
+        ? overlayPlatformBranding(getDb().villageProfile || null, getPlatformBrandingSync())
+        : null;
       return res.json({ success: true, data: fallback, degraded: true });
     }
     const data = await getVillageProfile();
     return res.json({ success: true, data });
   } catch (error: any) {
     console.warn('⚠️ [PUBLIC-PROFILE-DEGRADED]:', sanitizeDiagnosticMessage(error?.message || String(error)));
-    const fallback = allowJsonFallback() ? getDb().villageProfile || null : null;
+    const fallback = allowJsonFallback()
+      ? overlayPlatformBranding(getDb().villageProfile || null, getPlatformBrandingSync())
+      : null;
     return res.json({ success: true, data: fallback, degraded: true });
   }
 });

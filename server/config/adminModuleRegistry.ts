@@ -238,7 +238,7 @@ export const ADMIN_MODULE_REGISTRY: AdminPanelSpec[] = [
   },
   {
     tabId: 'profile',
-    label: 'Identitas & Kop Surat',
+    label: 'Setting & Identitas',
     category: 'DATA MASTER & KELOLA',
     frontendComponent: 'VillageProfileManager.tsx',
     dataSource: 'DataContext + api.getVillageProfile / updateVillageProfile',
@@ -307,18 +307,16 @@ export const ADMIN_MODULE_REGISTRY: AdminPanelSpec[] = [
   },
   {
     tabId: 'audit',
-    label: 'Log Audit Keamanan & Branding',
+    label: 'Log Audit Keamanan',
     category: 'SISTEM & KEAMANAN',
     frontendComponent: 'AdminDashboard.tsx + MasterResetTool.tsx',
-    dataSource: 'api.getAuditLogs + api.updateVillageProfile + api.resetDatabase',
+    dataSource: 'api.getAuditLogs + api.resetDatabase',
     apiEndpoints: [
       'GET /api/admin/audit-logs',
-      'PUT /api/admin/profile',
-      'POST /api/admin/reset-data',
       'POST /api/admin/reset-database'
     ],
-    prismaModels: ['AuditLog', 'VillageProfile'],
-    storageModule: 'village-profile',
+    prismaModels: ['AuditLog'],
+    storageModule: null,
     allowedRoles: ['super_admin', 'admin_desa']
   },
   {

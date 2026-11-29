@@ -1,9 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { createBackup, restoreBackup } from '../../utils/backupEngine';
-import { generateReportPDF, exportBannerImageToPDF } from '../../utils/pdfEngine';
+import { generateReportPDF } from '../../utils/pdfEngine';
 import { useApp } from '../../context/AppContext';
 import { ServiceRequest, Complaint, RoleType, VillageProfile } from '../../types';
-import { uploadImageService } from '../../services/uploadService';
 import { AuthorizedImage, downloadAuthorizedFile } from '../common/ProtectedMedia';
 import {
   LayoutDashboard,
@@ -28,7 +26,6 @@ import {
   Plus,
   Eye,
   Key,
-  Lock,
   ArrowRight,
   Filter,
   Check,
@@ -37,7 +34,6 @@ import {
   HardHat,
   ShoppingBag,
   Download,
-  Upload,
   MessageSquare,
   Building2,
   Layers,
@@ -48,8 +44,7 @@ import {
   Heart,
   Baby,
   Menu,
-  TrendingUp,
-  Home
+  TrendingUp
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AnimatedCounter } from '../common/AnimatedCounter';
@@ -59,7 +54,6 @@ import { OfficialsManager } from './OfficialsManager';
 import { VillageProfileManager } from './VillageProfileManager';
 import { TerritoriesManager } from './TerritoriesManager';
 import { FacilitiesManager } from './FacilitiesManager';
-import { ProjectsManager } from './ProjectsManager';
 import { UmkmManager } from './UmkmManager';
 import { WebGisManager } from './WebGisManager';
 import { ApbdesManager } from './ApbdesManager';
@@ -193,90 +187,12 @@ export const AdminDashboard: React.FC = () => {
   const [pendingDeleteRequest, setPendingDeleteRequest] = useState<ServiceRequest | null>(null);
   const [adminIsLoading, setAdminIsLoading] = useState(false);
 
-  // Branding & Logo Management States (Restricted to Super Admin)
-  const [isExportingHeroPdf, setIsExportingHeroPdf] = useState(false);
-  const [uploadingBrandingTarget, setUploadingBrandingTarget] = useState<'sadewa' | 'sadewa_icon' | 'hero' | null>(null);
-  const sadewaLogoInputRef = useRef<HTMLInputElement>(null);
-  const sadewaIconInputRef = useRef<HTMLInputElement>(null);
-  const heroBackgroundInputRef = useRef<HTMLInputElement>(null);
-
   // Audit Log Filter states
   const [logTimeRange, setLogTimeRange] = useState<'all' | '24h' | '7d' | '30d'>('all');
   const [logSelectedUser, setLogSelectedUser] = useState<string>('all');
   const [logSelectedModule, setLogSelectedModule] = useState<string>('all');
   const [logSelectedLevel, setLogSelectedLevel] = useState<string>('all');
   const [logSearchQuery, setLogSearchQuery] = useState<string>('');
-
-  const handleBrandingFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, target: 'sadewa' | 'sadewa_icon' | 'hero') => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    // Guard Hak Akses (RBAC) Client-side
-    const userRole = currentUser?.role;
-    if (target === 'sadewa' || target === 'sadewa_icon') {
-      if (userRole !== 'super_admin') {
-        addToast('error', 'Akses Ditolak', 'Hanya peran Super Admin yang diperbolehkan mengubah logo induk atau ikon simbol.');
-        if (e.target) e.target.value = '';
-        return;
-      }
-    } else if (target === 'hero') {
-      if (userRole !== 'super_admin' && userRole !== 'admin_desa') {
-        addToast('error', 'Akses Ditolak', 'Hanya peran Super Admin atau Admin Desa/Kades yang diperbolehkan mengubah banner.');
-        if (e.target) e.target.value = '';
-        return;
-      }
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      addToast('error', 'Ukuran Terlalu Besar', 'Maksimal ukuran berkas adalah 10MB.');
-      return;
-    }
-
-    setUploadingBrandingTarget(target);
-    try {
-      const result = await uploadImageService(file, { module: 'village-profile' });
-      if (result.success && result.url) {
-        const resolvedUrl = result.url;
-        const updatedProfile = { ...villageProfile };
-        
-        if (target === 'sadewa') updatedProfile.sadewaLogoUrl = resolvedUrl;
-        else if (target === 'sadewa_icon') updatedProfile.sadewaIconUrl = resolvedUrl;
-        else if (target === 'hero') updatedProfile.heroBackgroundUrl = resolvedUrl;
-
-        await updateVillageProfile(updatedProfile);
-        
-        const targetLabel = target === 'sadewa' ? 'Logo Induk SADEWA' : target === 'sadewa_icon' ? 'Ikon SADEWA' : 'Banner Hero Utama';
-        addToast('success', `${targetLabel} Diperbarui`, 'Gambar berhasil diunggah dan disinkronkan ke seluruh sistem.');
-      } else {
-        addToast('error', 'Gagal Unggah', result.error || 'Terjadi kesalahan saat mengunggah gambar.');
-      }
-    } catch (err) {
-      addToast('error', 'Kesalahan Sistem', 'Gagal memproses unggahan gambar branding.');
-    } finally {
-      setUploadingBrandingTarget(null);
-      if (e.target) e.target.value = '';
-    }
-  };
-
-  const handleExportHeroBannerPdf = async () => {
-    if (!villageProfile.heroBackgroundUrl) {
-      addToast('warning', 'Banner Kosong', 'Tidak ada gambar banner hero yang dapat diekspor.');
-      return;
-    }
-    setIsExportingHeroPdf(true);
-    try {
-      await exportBannerImageToPDF(villageProfile.heroBackgroundUrl, {
-        fileName: `Banner_Hero_${villageProfile.villageName || 'Desa'}_${new Date().toISOString().slice(0, 10)}.pdf`,
-        marginMm: 10,
-        title: `HERO BANNER RESMI - PEMERINTAH ${villageProfile.villageName?.toUpperCase() || 'DESA'}`
-      });
-      addToast('success', 'PDF Berhasil Dibuat', 'Gambar banner hero berhasil dikonversi ke PDF.');
-    } catch (err) {
-      addToast('error', 'Gagal Cetak PDF', 'Terjadi kesalahan saat memproses PDF banner.');
-    } finally {
-      setIsExportingHeroPdf(false);
-    }
-  };
 
   // Helper function to resolve log criticality metadata
   const getLogLevelDetails = (log: { level?: string; action: string }) => {
@@ -519,18 +435,19 @@ export const AdminDashboard: React.FC = () => {
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-slate-100 text-slate-900 pb-16 relative">
       {/* 1. Main Admin Header (Sticky for better usability) */}
-      <div className="sticky top-0 z-[50] bg-slate-900/95 backdrop-blur-md text-white border-b border-slate-800/90 px-4 sm:px-8 py-3.5 shadow-lg w-full transition-colors">
-        <div className="w-full flex items-center justify-between flex-col sm:flex-row gap-3 min-w-0">
-          <div className="flex items-center space-x-3">
+      <div className="sticky top-0 z-[50] bg-slate-900/95 backdrop-blur-md text-white border-b border-slate-800/90 px-4 sm:px-6 lg:px-8 py-3 shadow-lg w-full transition-colors">
+        <div className="w-full flex items-center justify-between gap-3 min-w-0">
+          <div className="flex items-center space-x-3 min-w-0">
             <button
               onClick={() => setIsAdminSidebarOpen(true)}
-              className="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-white transition-colors cursor-pointer flex items-center gap-2 lg:hidden"
+              className="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-white transition-colors cursor-pointer flex items-center gap-2 lg:hidden shrink-0"
               title="Buka Menu Navigasi Admin"
+              aria-label="Buka Menu Navigasi Admin"
             >
               <Menu className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 shrink-0">
               <div className="h-7 w-px bg-slate-700 hidden lg:block" />
               
               {/* Dual Logo Branding for Admin Topbar - SEPARATED PATHS */}
@@ -589,46 +506,86 @@ export const AdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            <div className="hidden sm:block">
-              <div className="flex items-center space-x-2">
-                <h1 className="text-sm font-bold text-white">
+            <div className="hidden sm:block min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <h1 className="text-sm font-bold text-white truncate">
                   Dashboard Administrasi & Pelayanan Desa
                 </h1>
-                <span className="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-emerald-800 text-emerald-200">
+                <span className="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-emerald-800/90 text-emerald-200 whitespace-nowrap shrink-0">
                   {currentUser?.roleTitle}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-400">
-                Petugas Aktif: <strong>{currentUser?.name}</strong> ({currentUser?.email})
+              <div className="text-[11px] text-slate-400 truncate">
+                Petugas Aktif: <strong className="text-slate-200">{currentUser?.name}</strong> ({currentUser?.email})
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2 w-full sm:w-auto">
+          {/* Bare Minimalist Duotone Icon Actions (Containerless) */}
+          <div className="flex items-center gap-1 shrink-0">
+            {/* 1. Buka Beranda Publik (Architectural Pavilion Duotone Icon) */}
             <button
+              type="button"
               onClick={() => navigateTo('beranda')}
-              className="px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold border border-emerald-500/30 transition-all cursor-pointer inline-flex items-center space-x-1.5 shadow-sm active:scale-95"
               title="Buka Beranda Publik (Sesi Admin tetap tersimpan)"
+              aria-label="Buka Beranda Publik"
+              className="group relative w-10 h-10 rounded-xl bg-transparent hover:bg-emerald-500/15 text-emerald-400 hover:text-emerald-300 flex items-center justify-center transition-all duration-200 active:scale-90 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
             >
-              <Home className="w-3.5 h-3.5 text-emerald-200 shrink-0" />
-              <span>Buka Beranda</span>
+              <svg viewBox="0 0 24 24" className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110" fill="none" aria-hidden="true">
+                <path d="M4 10.75L12 4.25L20 10.75V18.25C20 19.2165 19.2165 20 18.25 20H5.75C4.7835 20 4 19.2165 4 18.25V10.75Z" fill="currentColor" fillOpacity="0.18" />
+                <path d="M3 10.5L12 3.5L21 10.5" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M5.5 9.5V18.25C5.5 19.0784 6.17157 19.75 7 19.75H17C17.8284 19.75 18.5 19.0784 18.5 18.25V9.5" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M9.75 19.75V14.75C9.75 13.7835 10.5335 13 11.5 13H12.5C13.4665 13 14.25 13.7835 14.25 14.75V19.75" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
+                <circle cx="17.5" cy="5.5" r="1.35" fill="#6ee7b7" />
+              </svg>
+              <span className="pointer-events-none hidden sm:block absolute top-full right-0 mt-1.5 px-2.5 py-1 rounded-lg bg-slate-950/95 border border-slate-700/80 text-[10px] font-bold text-slate-100 whitespace-nowrap shadow-xl opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150">
+                Buka Beranda Publik
+              </span>
             </button>
+
+            {/* 2. Ganti Password (Precision Security Keycrest Duotone Icon) */}
             <button
+              type="button"
               onClick={() => setIsPasswordModalOpen(true)}
-              className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition-colors cursor-pointer inline-flex items-center space-x-1.5"
+              title="Ganti Password Dashboard"
+              aria-label="Ganti Password Dashboard"
+              className="group relative w-10 h-10 rounded-xl bg-transparent hover:bg-sky-500/15 text-slate-300 hover:text-sky-300 flex items-center justify-center transition-all duration-200 active:scale-90 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
             >
-              <Key className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>Ganti Password</span>
+              <svg viewBox="0 0 24 24" className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6" fill="none" aria-hidden="true">
+                <circle cx="8.5" cy="14.5" r="4.5" fill="currentColor" fillOpacity="0.18" />
+                <circle cx="8.5" cy="14.5" r="4.25" stroke="currentColor" strokeWidth="1.75" />
+                <circle cx="8.5" cy="14.5" r="1.4" fill="currentColor" />
+                <path d="M11.6 11.4L18.75 4.25" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" />
+                <path d="M15.75 7.25L18.25 9.75" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M18.25 4.75L20.25 6.75" stroke="#38bdf8" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="pointer-events-none hidden sm:block absolute top-full right-0 mt-1.5 px-2.5 py-1 rounded-lg bg-slate-950/95 border border-slate-700/80 text-[10px] font-bold text-slate-100 whitespace-nowrap shadow-xl opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150">
+                Ganti Password
+              </span>
             </button>
+
+            <div className="w-px h-5 bg-slate-700/70 mx-0.5" aria-hidden="true" />
+
+            {/* 3. Keluar Sesi (Session Portal Exit Duotone Icon) */}
             <button
+              type="button"
               onClick={() => {
                 logout();
                 addToast('info', 'Keluar Dari Sesi Admin', 'Sesi administrasi Anda telah ditutup.');
               }}
-              className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/60 hover:text-rose-200 text-slate-300 text-xs font-semibold border border-slate-700 transition-colors cursor-pointer inline-flex items-center space-x-1.5"
+              title="Keluar Sesi Admin"
+              aria-label="Keluar Sesi Admin"
+              className="group relative w-10 h-10 rounded-xl bg-transparent hover:bg-rose-500/15 text-slate-300 hover:text-rose-300 flex items-center justify-center transition-all duration-200 active:scale-90 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
             >
-              <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>Keluar Sesi</span>
+              <svg viewBox="0 0 24 24" className="w-[22px] h-[22px] transition-transform duration-200 group-hover:scale-110" fill="none" aria-hidden="true">
+                <path d="M4.75 6.5C4.75 5.11929 5.86929 4 7.25 4H12.5V20H7.25C5.86929 20 4.75 18.8807 4.75 17.5V6.5Z" fill="currentColor" fillOpacity="0.16" />
+                <path d="M13 4.25H7.5C5.98122 4.25 4.75 5.48122 4.75 7V17C4.75 18.5188 5.98122 19.75 7.5 19.75H13" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M10.5 12H20.25" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" className="transition-transform duration-200 group-hover:translate-x-0.5" />
+                <path d="M16.75 8.5L20.5 12L16.75 15.5" stroke="#fb7185" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" className="transition-transform duration-200 group-hover:translate-x-0.5" />
+              </svg>
+              <span className="pointer-events-none hidden sm:block absolute top-full right-0 mt-1.5 px-2.5 py-1 rounded-lg bg-slate-950/95 border border-rose-500/40 text-[10px] font-bold text-rose-200 whitespace-nowrap shadow-xl opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150">
+                Keluar Sesi
+              </span>
             </button>
           </div>
         </div>
@@ -1049,266 +1006,6 @@ export const AdminDashboard: React.FC = () => {
             {currentUser?.role === 'super_admin' && (
               <MasterResetTool />
             )}
-
-            {/* PANEL PENGATURAN BRANDING & LOGO SISTEM (RESTRICTED TO SUPER_ADMIN & ADMIN_DESA) */}
-            {(currentUser?.role === 'super_admin' || currentUser?.role === 'admin_desa') && (
-              <div className="space-y-6">
-                <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm ring-1 ring-emerald-500/10">
-                  <div className="flex items-center justify-between mb-6">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
-                        <TrendingUp className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h2 className="text-base font-bold text-slate-900">Visual Branding Sistem SADEWA</h2>
-                          {currentUser?.role === 'super_admin' ? (
-                            <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-amber-100 text-amber-700">Akses Super Admin</span>
-                          ) : (
-                            <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-emerald-100 text-emerald-700">Akses Admin Desa (Banner)</span>
-                          )}
-                        </div>
-                        <p className="text-xs text-slate-500">Kelola identitas visual platform, logo induk, dan banner promosi utama.</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {/* Logo Induk SADEWA */}
-                    <div className="p-5 rounded-2xl border border-emerald-100 bg-emerald-50/30 space-y-3">
-                      <div className="flex items-center gap-2 mb-2">
-                        <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-sm">
-                          <TrendingUp className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Logo Induk SADEWA</h4>
-                          <p className="text-[10px] text-slate-500">Sidebar, Login, & Footer</p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-4 bg-white p-4 rounded-xl border border-emerald-200/50 shadow-inner">
-                        <div className="h-24 w-full rounded-xl bg-slate-900 flex items-center justify-center p-4">
-                          {villageProfile.sadewaLogoUrl ? (
-                            <img
-                              src={villageProfile.sadewaLogoUrl}
-                              alt="Logo Induk"
-                              className="max-w-full max-h-full object-contain brightness-0 invert"
-                              referrerPolicy="no-referrer"
-                            />
-                          ) : (
-                            <span className="text-[10px] text-slate-600 font-bold">LOGO BELUM DIUNGGAH</span>
-                          )}
-                        </div>
-                        
-                        <div className="space-y-3">
-                          <input
-                            type="file"
-                            ref={sadewaLogoInputRef}
-                            onChange={(e) => handleBrandingFileUpload(e, 'sadewa')}
-                            accept="image/*"
-                            className="hidden"
-                          />
-                          {currentUser?.role === 'super_admin' ? (
-                            <button
-                              type="button"
-                              onClick={() => sadewaLogoInputRef.current?.click()}
-                              disabled={uploadingBrandingTarget === 'sadewa'}
-                              className="w-full px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
-                            >
-                              <Upload className="w-3.5 h-3.5" />
-                              <span>{uploadingBrandingTarget === 'sadewa' ? 'Mengunggah...' : 'Ganti Logo Induk'}</span>
-                            </button>
-                          ) : (
-                            <div className="w-full text-center py-2 px-3 bg-slate-100 border border-slate-200 text-slate-500 rounded-xl text-[10px] font-bold">
-                              🔒 Terkunci: Hanya Super Admin yang dapat mengubah logo induk
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Ikon Simbol SADEWA */}
-                    <div className="p-5 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
-                      <div className="flex items-center gap-2 mb-2">
-                        <div className="w-7 h-7 rounded-lg bg-slate-800 text-white flex items-center justify-center shadow-sm">
-                          <Home className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Ikon Simbol (Compact)</h4>
-                          <p className="text-[10px] text-slate-500">Favicon & Mini Sidebar</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-4 bg-white p-4 rounded-xl border border-slate-200">
-                        <div className="w-24 h-24 rounded-xl bg-slate-900 flex items-center justify-center p-4 shrink-0">
-                          {villageProfile.sadewaIconUrl ? (
-                            <img src={villageProfile.sadewaIconUrl} alt="Ikon" className="max-w-full max-h-full object-contain brightness-0 invert" />
-                          ) : (
-                            <Home className="w-8 h-8 text-slate-700" />
-                          )}
-                        </div>
-                        <div className="flex-1 space-y-2">
-                          <input
-                            type="file"
-                            ref={sadewaIconInputRef}
-                            onChange={(e) => handleBrandingFileUpload(e, 'sadewa_icon')}
-                            accept="image/*"
-                            className="hidden"
-                          />
-                          {currentUser?.role === 'super_admin' ? (
-                            <button
-                              type="button"
-                              onClick={() => sadewaIconInputRef.current?.click()}
-                              disabled={uploadingBrandingTarget === 'sadewa_icon'}
-                              className="w-full px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
-                            >
-                              <Upload className="w-3.5 h-3.5" />
-                              <span>Unggah Ikon</span>
-                            </button>
-                          ) : (
-                            <div className="w-full text-center py-2 px-3 bg-slate-100 border border-slate-200 text-slate-500 rounded-xl text-[10px] font-bold">
-                              🔒 Terkunci: Hanya Super Admin yang dapat mengubah favicon
-                            </div>
-                          )}
-                          <p className="text-[10px] text-slate-400 italic font-medium leading-tight">
-                            Gunakan rasio 1:1 (kotak) untuk tampilan terbaik pada mobile favicon.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Hero Banner Visual */}
-                    <div className="lg:col-span-2 p-5 rounded-3xl border border-slate-200 bg-white space-y-4 shadow-sm relative overflow-hidden group">
-                      <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
-                        <ImageIcon className="w-32 h-32" />
-                      </div>
-                      
-                      <div className="flex items-center justify-between relative z-10">
-                        <div className="flex items-center gap-2">
-                          <ImageIcon className="w-5 h-5 text-emerald-600" />
-                          <div>
-                            <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Banner Utama Beranda (Hero Section)</h4>
-                            <p className="text-[10px] text-slate-500">Gambar latar belakang utama portal publik desa.</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="file"
-                            ref={heroBackgroundInputRef}
-                            onChange={(e) => handleBrandingFileUpload(e, 'hero')}
-                            accept="image/*"
-                            className="hidden"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => heroBackgroundInputRef.current?.click()}
-                            disabled={uploadingBrandingTarget === 'hero'}
-                            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-[10px] font-bold flex items-center gap-1.5 shadow-sm transition-all disabled:opacity-50 cursor-pointer"
-                          >
-                            <Upload className="w-3 h-3" />
-                            <span>{uploadingBrandingTarget === 'hero' ? 'Mengunggah...' : 'Unggah Banner'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleExportHeroBannerPdf}
-                            disabled={isExportingHeroPdf || !villageProfile.heroBackgroundUrl}
-                            className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[10px] font-bold flex items-center gap-1.5 shadow-sm transition-all disabled:opacity-50 cursor-pointer"
-                          >
-                            <Printer className="w-3 h-3" />
-                            <span>{isExportingHeroPdf ? 'Mencetak...' : 'Cetak Banner (PDF)'}</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="h-48 w-full rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 overflow-hidden relative group">
-                        {villageProfile.heroBackgroundUrl ? (
-                          <img src={villageProfile.heroBackgroundUrl} alt="Hero Preview" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                        ) : (
-                          <div className="flex flex-col items-center justify-center h-full text-slate-400">
-                            <ImageIcon className="w-12 h-12 mb-2 opacity-10" />
-                            <span className="text-[10px] font-bold uppercase tracking-widest opacity-40">Belum Ada Banner</span>
-                          </div>
-                        )}
-                        <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
-                          <div className="bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/20 text-white text-[10px] font-bold uppercase tracking-widest">
-                            Pratinjau Banner
-                          </div>
-                        </div>
-                      </div>
-                      
-                      <div className="flex items-start gap-3 bg-amber-50 border border-amber-100 p-4 rounded-2xl">
-                        <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                        <p className="text-[10px] text-amber-900 leading-relaxed">
-                          <strong>Tips Visual:</strong> Gunakan foto berkualitas tinggi dengan resolusi minimal 1920x1080px. Foto lanskap desa, persawahan, atau ikon wilayah sangat disarankan untuk membangun kesan pertama yang kuat bagi pengunjung.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm ring-1 ring-emerald-500/10">
-                  <div className="flex items-center justify-between mb-6">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
-                        <ShieldCheck className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h2 className="text-base font-bold text-slate-900">Keamanan & Integritas Sistem</h2>
-                          <span className="px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest bg-amber-100 text-amber-700">Akses Super Admin</span>
-                        </div>
-                        <p className="text-xs text-slate-500">Master integritas data dan rekam jejak aktivitas administrator desa.</p>
-                      </div>
-                    </div>
-                  </div>
-
-                <div className="space-y-4 pt-2">
-                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-                    <h3 className="text-xs font-black text-amber-900 uppercase tracking-wider flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4" />
-                      Penting: Backup Data Rutin
-                    </h3>
-                    <p className="text-[11px] text-amber-800 mt-1 mb-3">
-                      Administrator sangat disarankan untuk melakukan pengunduhan cadangan (JSON) basis data desa secara berkala guna menjamin keamanan data lokal jika terjadi kendala pada server awan.
-                    </p>
-                  </div>
-                  <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">Integritas Data Sistem</h3>
-                  <div className="flex gap-3">
-                    <button
-                      type="button"
-                      onClick={() => createBackup(() => addToast('success', 'Cadangkan Selesai', 'Snapshot data sistem SADEWA berhasil diunduh ke file JSON.'))}
-                      className="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition-all duration-200 active:scale-95 hover:shadow-md cursor-pointer flex items-center gap-2"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      Cadangkan Data (JSON)
-                    </button>
-                    <label className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all duration-200 active:scale-95 hover:shadow-md cursor-pointer shadow-emerald-200 flex items-center gap-2">
-                      <Upload className="w-3.5 h-3.5" />
-                      Pulihkan Data (JSON)
-                      <input
-                        type="file"
-                        className="hidden"
-                        accept=".json"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            restoreBackup(
-                              file,
-                              () => {
-                                addToast('success', 'Data Dipulihkan', 'Basis data berhasil dipulihkan dari snapshot JSON. Halaman akan dimuat ulang.');
-                                setTimeout(() => window.location.reload(), 1200);
-                              },
-                              (errMsg) => addToast('error', 'Gagal Pulihkan', errMsg)
-                            );
-                          }
-                        }}
-                      />
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
 
             <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-100 pb-3 gap-3">

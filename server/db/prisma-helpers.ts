@@ -6,6 +6,7 @@ import {
   TenantScopeViolationError
 } from './tenantContext';
 import { TenantConnectionRegistry } from './tenantConnectionRegistry';
+import { getPlatformBranding, overlayPlatformBranding } from '../services/platformBranding';
 
 interface DbAvailabilityEntry {
   reachable: boolean;
@@ -297,9 +298,13 @@ export async function isDatabaseAvailableCached(ttlMs: number = 30000): Promise<
 // ============================================================================
 
 export async function getVillageProfile() {
-  return getPrisma().villageProfile.findFirst({
-    orderBy: { lastUpdated: 'desc' }
-  });
+  const [profile, branding] = await Promise.all([
+    getPrisma().villageProfile.findFirst({
+      orderBy: { lastUpdated: 'desc' }
+    }),
+    getPlatformBranding().catch(() => undefined)
+  ]);
+  return overlayPlatformBranding(profile, branding);
 }
 
 export async function getServices(onlyActive = true) {
@@ -345,8 +350,8 @@ export async function getAiContext() {
         p.villageProfile.findFirst().catch(() => null),
         p.villageService.findMany({
           where: { isActive: true },
-          select: { name: true, category: true, requirements: true, estimatedDays: true },
-          take: 10
+          select: { id: true, name: true, category: true, requirements: true, estimatedDays: true, requiredFields: true },
+          take: 25
         }).catch(() => []),
         p.newsItem.findMany({
           where: { isPublished: true },
@@ -396,11 +401,13 @@ export async function getAiContext() {
 
       return {
         profile: db.villageProfile || null,
-        services: servicesList.slice(0, 10).map((s: any) => ({
+        services: servicesList.slice(0, 25).map((s: any) => ({
+          id: s.id,
           name: s.name,
           category: s.category,
           requirements: s.requirements,
-          estimatedDays: s.estimatedDays
+          estimatedDays: s.estimatedDays,
+          requiredFields: s.requiredFields
         })),
         servicesCount: servicesList.length,
         latestNews: newsList.slice(0, 5).map((n: any) => ({
@@ -457,7 +464,7 @@ export async function getUserById(id: string) {
     if (!u) return null;
     return {
       ...u,
-      tokenVersion: 1,
+      tokenVersion: typeof u.tokenVersion === 'number' ? u.tokenVersion : 1,
       mustChangePassword: false,
       lastLogin: u.lastLogin ? new Date(u.lastLogin) : null
     } as any;

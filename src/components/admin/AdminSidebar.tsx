@@ -24,7 +24,8 @@ import {
   X,
   ChevronRight,
   Calendar,
-  Home
+  Home,
+  Settings
 } from 'lucide-react';
 
 import { VillageProfile } from '../../types';
@@ -168,7 +169,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       title: 'DATA MASTER & KELOLA',
       items: [
         { id: 'residents', label: 'Buku Induk Penduduk (SSOT)', icon: Users, iconColor: 'text-blue-600' },
-        { id: 'profile', label: 'Identitas & Kop Surat', icon: Building },
+        { id: 'profile', label: 'Setting & Identitas', icon: Settings },
         { id: 'territories', label: 'Master Wilayah (Dusun/RW/RT)', icon: Network, badge: territoriesCount, badgeColor: 'bg-emerald-100 text-emerald-800' },
         { id: 'officials', label: 'Aparatur & RT/Lembaga', icon: UserCog, badge: officialsCount, badgeColor: 'bg-emerald-100 text-emerald-800' },
         { id: 'facilities', label: 'Fasilitas & Peta', icon: Building2, badge: facilitiesCount, badgeColor: 'bg-blue-100 text-blue-800' },

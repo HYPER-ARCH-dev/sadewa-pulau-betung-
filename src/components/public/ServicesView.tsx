@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -17,9 +17,17 @@ import { VillageService } from '../../types';
 type ActiveTabType = 'catalog' | 'apply' | 'track';
 
 export const ServicesView: React.FC = () => {
-  const { setSelectedServiceId } = useApp();
-  const [activeTab, setActiveTab] = useState<ActiveTabType>('catalog');
+  const { setSelectedServiceId, selectedServiceId, pendingLetterDraft } = useApp();
+  const [activeTab, setActiveTab] = useState<ActiveTabType>(() =>
+    pendingLetterDraft || selectedServiceId ? 'apply' : 'catalog'
+  );
   const [trackCode, setTrackCode] = useState<string>('');
+
+  useEffect(() => {
+    if (pendingLetterDraft || selectedServiceId) {
+      setActiveTab('apply');
+    }
+  }, [pendingLetterDraft, selectedServiceId]);
 
   const handleSelectServiceFromCatalog = (svc: VillageService) => {
     setSelectedServiceId(svc.id);

@@ -582,6 +582,21 @@ export interface ToastMessage {
   message: string;
 }
 
+export interface PanjulLetterDraft {
+  serviceId?: string;
+  serviceName: string;
+  citizenName?: string;
+  citizenNik?: string;
+  citizenGender?: 'Laki-laki' | 'Perempuan';
+  citizenBirthPlace?: string;
+  citizenBirthDate?: string;
+  phone?: string;
+  addressDusun?: string;
+  notes?: string;
+  extraFields?: Record<string, string>;
+  createdAt?: number;
+}
+
 // Aliases for component convenience
 export type NewsArticle = NewsItem & {
   tags?: string[];

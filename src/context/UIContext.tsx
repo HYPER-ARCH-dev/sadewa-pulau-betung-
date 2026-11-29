@@ -1,9 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { ViewType, ToastMessage } from '../types';
+import { ViewType, ToastMessage, PanjulLetterDraft } from '../types';
 
 export interface UIContextType {
   currentView: ViewType;
-  navigateTo: (view: ViewType, options?: { trackingCode?: string; newsId?: string; serviceId?: string; bansosQuery?: string }) => void;
+  navigateTo: (view: ViewType, options?: { trackingCode?: string; newsId?: string; serviceId?: string; bansosQuery?: string; letterDraft?: PanjulLetterDraft }) => void;
   isSearchOpen: boolean;
   setIsSearchOpen: (open: boolean) => void;
   toasts: ToastMessage[];
@@ -13,6 +13,8 @@ export interface UIContextType {
   setSelectedNewsId: (id: string | null) => void;
   selectedServiceId: string | null;
   setSelectedServiceId: (id: string | null) => void;
+  pendingLetterDraft: PanjulLetterDraft | null;
+  setPendingLetterDraft: (draft: PanjulLetterDraft | null) => void;
   directTrackingCode: string | null;
   setDirectTrackingCode: (code: string | null) => void;
   bansosSearchQuery: string | null;
@@ -31,6 +33,7 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [selectedNewsId, setSelectedNewsId] = useState<string | null>(null);
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+  const [pendingLetterDraft, setPendingLetterDraft] = useState<PanjulLetterDraft | null>(null);
   const [directTrackingCode, setDirectTrackingCode] = useState<string | null>(null);
   const [bansosSearchQuery, setBansosSearchQuery] = useState<string | null>(null);
   const [fontSize, setFontSizeState] = useState<'normal' | 'large' | 'xlarge'>(() => {
@@ -85,10 +88,14 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     setDarkMode(prev => !prev);
   }, []);
 
-  const navigateTo = useCallback((view: ViewType, options?: { trackingCode?: string; newsId?: string; serviceId?: string; bansosQuery?: string }) => {
+  const navigateTo = useCallback((view: ViewType, options?: { trackingCode?: string; newsId?: string; serviceId?: string; bansosQuery?: string; letterDraft?: PanjulLetterDraft }) => {
     setCurrentView(view);
     if (options?.newsId) setSelectedNewsId(options.newsId);
     if (options?.serviceId) setSelectedServiceId(options.serviceId);
+    if (options?.letterDraft) {
+      setPendingLetterDraft(options.letterDraft);
+      if (options.letterDraft.serviceId) setSelectedServiceId(options.letterDraft.serviceId);
+    }
     if (options?.trackingCode) setDirectTrackingCode(options.trackingCode);
     if (options?.bansosQuery !== undefined) setBansosSearchQuery(options.bansosQuery);
     window.scrollTo(0, 0);
@@ -119,6 +126,8 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       setSelectedNewsId, 
       selectedServiceId, 
       setSelectedServiceId,
+      pendingLetterDraft,
+      setPendingLetterDraft,
       directTrackingCode, 
       setDirectTrackingCode,
       bansosSearchQuery,

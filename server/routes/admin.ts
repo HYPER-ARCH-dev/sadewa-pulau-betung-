@@ -11,6 +11,7 @@ import {
   getTenantVillageProfileId,
   getUserById
 } from '../db/prisma-helpers';
+import { getPlatformBranding, getPlatformBrandingSync, overlayPlatformBranding } from '../services/platformBranding';
 import { getDb, saveDb, seedInitialData } from '../db/database';
 import { authenticateToken, requireRoles, requireRolesOrPermission, hasModulePermission, AuthenticatedRequest, verifyPassword, hashPassword, generateSalt, createToken } from '../auth';
 import { assignServerLetterNumberAtomic } from '../services/letterNumbering';
@@ -3108,12 +3109,15 @@ router.get('/profile', requireRoles('super_admin', 'admin_desa', 'operator', 'ed
   try {
     if (!(await isDatabaseAvailableCached())) {
       const db = getDb();
-      return res.json({ success: true, degraded: true, data: db.villageProfile });
+      return res.json({ success: true, degraded: true, data: overlayPlatformBranding(db.villageProfile, getPlatformBrandingSync()) });
     }
-    const profile = await getPrisma().villageProfile.findFirst({
-      orderBy: { lastUpdated: 'desc' }
-    });
-    return res.json({ success: true, data: profile });
+    const [profile, branding] = await Promise.all([
+      getPrisma().villageProfile.findFirst({
+        orderBy: { lastUpdated: 'desc' }
+      }),
+      getPlatformBranding().catch(() => undefined)
+    ]);
+    return res.json({ success: true, data: overlayPlatformBranding(profile, branding) });
   } catch (error: any) {
     return res.status(500).json({ success: false, error: 'Gagal memuat profil desa.' });
   }
@@ -3141,51 +3145,48 @@ router.put('/profile', requireRolesOrPermission(['super_admin', 'admin_desa'], [
 
     const userRole = req.user!.role;
     const normUrl = (val: unknown) => (typeof val === 'string' ? val.trim() : '');
+    const platformBranding = await getPlatformBranding().catch(() => getPlatformBrandingSync());
 
     if (!(await isDatabaseAvailableCached())) {
       const db = getDb();
-      const existingFallback = db.villageProfile || ({} as any);
+      const existingFallback = overlayPlatformBranding(db.villageProfile || ({} as any), platformBranding);
       if (
         sadewaLogoUrl !== undefined &&
-        normUrl(existingFallback.sadewaLogoUrl) !== normUrl(sadewaLogoUrl) &&
-        userRole !== 'super_admin'
+        normUrl(existingFallback.sadewaLogoUrl) !== normUrl(sadewaLogoUrl)
       ) {
-        return res.status(403).json({ success: false, error: 'Akses Ditolak: Hanya Super Admin yang boleh mengubah Logo Induk SADEWA.' });
+        return res.status(403).json({ success: false, error: 'Akses Ditolak: Logo Induk SADEWA hanya dapat diubah melalui Portal Platform (Owner/Dev).' });
       }
       if (
         req.body.sadewaIconUrl !== undefined &&
-        normUrl(existingFallback.sadewaIconUrl) !== normUrl(req.body.sadewaIconUrl) &&
-        userRole !== 'super_admin'
+        normUrl(existingFallback.sadewaIconUrl) !== normUrl(req.body.sadewaIconUrl)
       ) {
-        return res.status(403).json({ success: false, error: 'Akses Ditolak: Hanya Super Admin yang boleh mengubah Ikon Simbol SADEWA.' });
+        return res.status(403).json({ success: false, error: 'Akses Ditolak: Ikon/Favicon SADEWA hanya dapat diubah melalui Portal Platform (Owner/Dev).' });
       }
-      db.villageProfile = { ...existingFallback, ...req.body, lastUpdated: new Date().toISOString() };
+      const { sadewaLogoUrl: _ignoredLogo, sadewaIconUrl: _ignoredIcon, ...safeBody } = req.body || {};
+      db.villageProfile = overlayPlatformBranding({ ...existingFallback, ...safeBody, lastUpdated: new Date().toISOString() }, platformBranding);
       saveDb(db);
       return res.json({ success: true, degraded: true, data: db.villageProfile });
     }
 
     const profilePrisma = getPrisma();
     const activeCtx = getCurrentTenantContext();
-    const existing = await profilePrisma.villageProfile.findFirst({
+    const existingRaw = await profilePrisma.villageProfile.findFirst({
       orderBy: { lastUpdated: 'desc' }
     });
+    const existing = overlayPlatformBranding(existingRaw, platformBranding);
 
-    // Guards: Ganti Logo Induk & Favicon (Hanya Super Admin)
+    // Guards: Logo Induk & Favicon dikunci eksklusif untuk Portal Platform (Owner/Dev)
     if (
       sadewaLogoUrl !== undefined &&
       normUrl(existing?.sadewaLogoUrl) !== normUrl(sadewaLogoUrl)
     ) {
-      if (userRole !== 'super_admin') {
-        return res.status(403).json({ success: false, error: 'Akses Ditolak: Hanya Super Admin yang boleh mengubah Logo Induk SADEWA.' });
-      }
+      return res.status(403).json({ success: false, error: 'Akses Ditolak: Logo Induk SADEWA hanya dapat diubah melalui Portal Platform (Owner/Dev).' });
     }
     if (
       sadewaIconUrl !== undefined &&
       normUrl(existing?.sadewaIconUrl) !== normUrl(sadewaIconUrl)
     ) {
-      if (userRole !== 'super_admin') {
-        return res.status(403).json({ success: false, error: 'Akses Ditolak: Hanya Super Admin yang boleh mengubah Ikon Simbol SADEWA.' });
-      }
+      return res.status(403).json({ success: false, error: 'Akses Ditolak: Ikon/Favicon SADEWA hanya dapat diubah melalui Portal Platform (Owner/Dev).' });
     }
 
     // Guards: Banner Utama Beranda (Super Admin, Admin Desa, atau pemegang izin modul profile)
@@ -3217,8 +3218,8 @@ router.put('/profile', requireRolesOrPermission(['super_admin', 'admin_desa'], [
       villageLogoUrl: villageLogoUrl !== undefined ? (villageLogoUrl && villageLogoUrl.trim().length > 0 ? villageLogoUrl.trim() : null) : undefined,
       villageLogoSecondaryUrl: villageLogoSecondaryUrl !== undefined ? (villageLogoSecondaryUrl && villageLogoSecondaryUrl.trim().length > 0 ? villageLogoSecondaryUrl.trim() : null) : undefined,
       regencyLogoUrl: regencyLogoUrl !== undefined ? (regencyLogoUrl && regencyLogoUrl.trim().length > 0 ? regencyLogoUrl.trim() : null) : undefined,
-      sadewaLogoUrl: sadewaLogoUrl !== undefined ? (sadewaLogoUrl && sadewaLogoUrl.trim().length > 0 ? sadewaLogoUrl.trim() : null) : undefined,
-      sadewaIconUrl: sadewaIconUrl !== undefined ? (sadewaIconUrl && sadewaIconUrl.trim().length > 0 ? sadewaIconUrl.trim() : null) : undefined,
+      sadewaLogoUrl: undefined,
+      sadewaIconUrl: undefined,
       officialSignatureUrl: officialSignatureUrl !== undefined ? (officialSignatureUrl && officialSignatureUrl.trim().length > 0 ? officialSignatureUrl.trim() : null) : undefined,
       kadesPhotoUrl: kadesPhotoUrl !== undefined ? (kadesPhotoUrl && kadesPhotoUrl.trim().length > 0 ? kadesPhotoUrl.trim() : null) : undefined,
       regency: regency?.trim(),
@@ -3242,9 +3243,9 @@ router.put('/profile', requireRolesOrPermission(['super_admin', 'admin_desa'], [
       lastUpdated: new Date()
     };
 
-    const profile = existing
+    const profile = existingRaw
       ? await profilePrisma.villageProfile.update({
-          where: { id: existing.id },
+          where: { id: existingRaw.id },
           data: updateFields
         })
       : await profilePrisma.villageProfile.create({
@@ -3265,8 +3266,8 @@ router.put('/profile', requireRolesOrPermission(['super_admin', 'admin_desa'], [
             villageLogoUrl: villageLogoUrl && villageLogoUrl.length > 10 ? villageLogoUrl : undefined,
             villageLogoSecondaryUrl: villageLogoSecondaryUrl && villageLogoSecondaryUrl.length > 10 ? villageLogoSecondaryUrl : undefined,
             regencyLogoUrl: regencyLogoUrl && regencyLogoUrl.length > 10 ? regencyLogoUrl : undefined,
-            sadewaLogoUrl: sadewaLogoUrl && sadewaLogoUrl.length > 10 ? sadewaLogoUrl : undefined,
-            sadewaIconUrl: sadewaIconUrl && sadewaIconUrl.length > 10 ? sadewaIconUrl : undefined,
+            sadewaLogoUrl: platformBranding.sadewaLogoUrl || undefined,
+            sadewaIconUrl: platformBranding.sadewaIconUrl || undefined,
             officialSignatureUrl: officialSignatureUrl && officialSignatureUrl.length > 10 ? officialSignatureUrl : undefined,
             kadesPhotoUrl: kadesPhotoUrl && kadesPhotoUrl.length > 10 ? kadesPhotoUrl : undefined,
             motto: motto?.trim(),
@@ -3290,29 +3291,6 @@ router.put('/profile', requireRolesOrPermission(['super_admin', 'admin_desa'], [
           }
         });
 
-    // Catat Audit Trail spesifik untuk perubahan branding/banner
-    if (sadewaLogoUrl !== undefined && (!existing || existing.sadewaLogoUrl !== sadewaLogoUrl)) {
-      await recordAuditLogDb(
-        req.user!.userId,
-        req.user!.name,
-        req.user!.role,
-        'Update Logo Induk',
-        'Branding',
-        'Memperbarui Logo Induk SADEWA',
-        req.ip || '127.0.0.1'
-      );
-    }
-    if (sadewaIconUrl !== undefined && (!existing || existing.sadewaIconUrl !== sadewaIconUrl)) {
-      await recordAuditLogDb(
-        req.user!.userId,
-        req.user!.name,
-        req.user!.role,
-        'Update Ikon',
-        'Branding',
-        'Memperbarui Ikon Simbol SADEWA (Favicon)',
-        req.ip || '127.0.0.1'
-      );
-    }
     if (heroBackgroundUrl !== undefined && (!existing || existing.heroBackgroundUrl !== heroBackgroundUrl)) {
       await recordAuditLogDb(
         req.user!.userId,
@@ -3326,10 +3304,10 @@ router.put('/profile', requireRolesOrPermission(['super_admin', 'admin_desa'], [
     }
 
     // Default general update log if other fields were modified
-    const isBrandingOnly = (sadewaLogoUrl !== undefined || sadewaIconUrl !== undefined || heroBackgroundUrl !== undefined) &&
+    const isBannerOnly = heroBackgroundUrl !== undefined &&
       (villageName === undefined && kadesName === undefined && kadesNip === undefined && district === undefined && email === undefined && phone === undefined);
     
-    if (!isBrandingOnly) {
+    if (!isBannerOnly) {
       await recordAuditLogDb(
         req.user!.userId,
         req.user!.name,
@@ -3341,7 +3319,7 @@ router.put('/profile', requireRolesOrPermission(['super_admin', 'admin_desa'], [
       );
     }
     
-    return res.json({ success: true, data: profile });
+    return res.json({ success: true, data: overlayPlatformBranding(profile, platformBranding) });
   } catch (error: any) {
     console.error('❌ [UPDATE-PROFILE-ERROR]:', error.message);
     return res.status(500).json({ success: false, error: error.message || 'Gagal memperbarui profil desa.' });

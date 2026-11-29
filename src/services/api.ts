@@ -1940,6 +1940,7 @@ export const api = {
       answer: string;
       isAiLive: boolean;
       model: string;
+      letterDraft?: import('../types').PanjulLetterDraft;
     };
     error?: string;
   }> {

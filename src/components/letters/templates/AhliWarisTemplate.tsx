@@ -26,7 +26,7 @@ export function buildAhliWarisTemplate(
     '-'
   );
   const deathDate = sanitizeText(
-    formData.tanggal_meninggal_pewaris || formData.tanggal_meninggal || formData.tgl_kematian,
+    formData.tanggal_meninggal_pewaris || formData.death_date || formData.tanggal_meninggal || formData.tgl_kematian,
     '-'
   );
   const deathPlace = sanitizeText(
@@ -68,7 +68,7 @@ export function buildAhliWarisTemplate(
     pageCode: 'LEMBAR I - REGISTER DESA',
     title: 'SURAT KETERANGAN AHLI WARIS',
     subtitle: 'Keterangan Silsilah Ahli Waris dari Desa',
-    statement: `Berdasarkan silsilah keluarga, kesaksian saksi, serta dokumen kependudukan resmi desa, menerangkan bahwa Almarhum/Almarhumah beserta daftar ahli waris sah yang tercantum di bawah ini adalah benar warga Desa Pulau Betung:`,
+    statement: `Berdasarkan silsilah keluarga, kesaksian saksi, serta dokumen kependudukan resmi desa, menerangkan bahwa Almarhum/Almarhumah beserta daftar ahli waris sah yang tercantum di bawah ini adalah benar warga ${ctx.villageName}:`,
     extraFields: [],
     purpose: getCleanPurpose(
       request,
@@ -161,7 +161,7 @@ export function buildAhliWarisTemplate(
     pageCode: 'LEMBAR II - PERNYATAAN & SILSILAH',
     title: 'SURAT PERNYATAAN & SILSILAH WARIS',
     subtitle: 'Pernyataan Mutlak dan Tanggung Jawab Hukum Para Ahli Waris',
-    statement: `Kami yang bertanda tangan di bawah ini selaku seluruh ahli waris kandung yang sah dari almarhum/almarhumah [${deceasedName}] dengan ini menyatakan dengan sadar dan sesungguhnya, bahwa silsilah kekeluargaan dan daftar ahli waris yang kami cantumkan adalah benar dan mutlak tanpa ada ahli waris lain yang disembunyikan. Apabila di kemudian hari timbul perselisihan, klaim, atau gugatan hukum dari pihak ketiga, kami bertanggung jawab penuh secara hukum pidana maupun perdata tanpa melibatkan pihak Kelurahan / Pemerintah Desa Pulau Betung.`,
+    statement: `Kami yang bertanda tangan di bawah ini selaku seluruh ahli waris kandung yang sah dari almarhum/almarhumah [${deceasedName}] dengan ini menyatakan dengan sadar dan sesungguhnya, bahwa silsilah kekeluargaan dan daftar ahli waris yang kami cantumkan adalah benar dan mutlak tanpa ada ahli waris lain yang disembunyikan. Apabila di kemudian hari timbul perselisihan, klaim, atau gugatan hukum dari pihak ketiga, kami bertanggung jawab penuh secara hukum pidana maupun perdata tanpa melibatkan pihak Pemerintah ${ctx.villageName}.`,
     signType: 'none', // Handle signatures directly inside renderCustom for pristine custom layouts
     renderCustom: () => (
       <div className="mt-4 font-sans text-xs space-y-4">
@@ -252,15 +252,15 @@ export function buildAhliWarisTemplate(
 
               <div className="col-span-4 space-y-1">
                 <p className="font-bold text-slate-700 uppercase tracking-wide text-[9px]">MENGETAHUI:</p>
-                <p className="font-semibold text-slate-800">Ketua BPD Pulau Betung</p>
+                <p className="font-semibold text-slate-800">Ketua BPD {ctx.villagePureName}</p>
                 <div className="h-12" />
                 <p className="font-bold underline text-slate-900">................................................</p>
                 <p className="text-[9px] text-slate-500 font-semibold">(Ketua BPD)</p>
               </div>
 
               <div className="col-span-4 space-y-1">
-                <p className="font-bold text-slate-500 text-[10px]">Pulau Betung, {printDate}</p>
-                <p className="font-bold text-slate-800 uppercase tracking-wide text-[9px]">Kepala Desa Pulau Betung</p>
+                <p className="font-bold text-slate-500 text-[10px]">{ctx.villagePureName}, {printDate}</p>
+                <p className="font-bold text-slate-800 uppercase tracking-wide text-[9px]">Kepala {ctx.villageName}</p>
                 <div className="h-12" />
                 <p className="font-bold underline text-slate-950 uppercase">{ctx.headName}</p>
                 {ctx.headNip && <p className="text-[9px] text-slate-500 font-mono">NIP: {ctx.headNip}</p>}

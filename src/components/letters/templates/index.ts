@@ -199,6 +199,8 @@ export function resolveLetterTemplate(
 
   // 14. Surat Keterangan Kematian (Peristiwa Kematian)
   if (
+    sId === 'srv-kematian' ||
+    sId.includes('kematian') ||
     eventType.includes('mati') ||
     eventType.includes('kematian') ||
     (sName.includes('kematian') && !sName.includes('kelahiran')) ||

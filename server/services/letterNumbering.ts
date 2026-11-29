@@ -126,6 +126,96 @@ export function getLetterClassification(serviceName: string): LetterClassificati
     };
   }
 
+  // 11. Sporadik / Pertanahan - Kode 593
+  if (s.includes('sporadik') || (s.includes('tanah') && !s.includes('rumah'))) {
+    return {
+      code: '593',
+      label: 'SK-SPORADIK',
+      title: 'SURAT PERNYATAAN PENGUASAAN FISIK BIDANG TANAH (SPORADIK)',
+      categoryName: 'Pertanahan'
+    };
+  }
+
+  // 12. Pindah Domisili - Kode 470
+  if (s.includes('pindah') || s.includes('skpwni')) {
+    return {
+      code: '470',
+      label: 'SK-PINDAH',
+      title: 'SURAT KETERANGAN PINDAH DOMISILI',
+      categoryName: 'Kependudukan'
+    };
+  }
+
+  // 13. Status Janda / Duda - Kode 474.3
+  if (s.includes('janda') || s.includes('duda')) {
+    return {
+      code: '474.3',
+      label: 'SK-JD',
+      title: 'SURAT KETERANGAN STATUS JANDA / DUDA',
+      categoryName: 'Status Kependudukan'
+    };
+  }
+
+  // 14. Penghasilan Orang Tua - Kode 470
+  if (s.includes('penghasilan') || s.includes('gaji')) {
+    return {
+      code: '470',
+      label: 'SK-HASIL',
+      title: 'SURAT KETERANGAN PENGHASILAN ORANG TUA',
+      categoryName: 'Kesejahteraan & Pendidikan'
+    };
+  }
+
+  // 15. Belum Memiliki Rumah - Kode 640
+  if (s.includes('rumah') || s.includes('kpr')) {
+    return {
+      code: '640',
+      label: 'SK-RUMAH',
+      title: 'SURAT KETERANGAN BELUM MEMILIKI RUMAH',
+      categoryName: 'Perumahan'
+    };
+  }
+
+  // 16. Rekomendasi Camat - Kode 474.1
+  if (s.includes('camat')) {
+    return {
+      code: '474.1',
+      label: 'SK-REC-CAMAT',
+      title: 'SURAT PENGANTAR REKOMENDASI CAMAT',
+      categoryName: 'Koordinasi Kecamatan'
+    };
+  }
+
+  // 17. Pengantar Disdukcapil - Kode 470.1
+  if (s.includes('disdukcapil') || s.includes('adduk') || s.includes('capil')) {
+    return {
+      code: '470.1',
+      label: 'SK-DISDUKCAPIL',
+      title: 'SURAT PENGANTAR LAYANAN ADDUK DISDUKCAPIL',
+      categoryName: 'Administrasi Kependudukan'
+    };
+  }
+
+  // 18. Rekomendasi Dinas Sosial - Kode 460.1
+  if (s.includes('dinsos') || s.includes('dinas sosial') || s.includes('dtks')) {
+    return {
+      code: '460.1',
+      label: 'SK-DINSOS',
+      title: 'SURAT REKOMENDASI DINAS SOSIAL',
+      categoryName: 'Kesejahteraan Sosial'
+    };
+  }
+
+  // 19. Pengantar Usulan Provinsi - Kode 470.2
+  if (s.includes('provinsi') || s.includes('hibah')) {
+    return {
+      code: '470.2',
+      label: 'SK-PROV',
+      title: 'SURAT PENGANTAR USULAN / PROGRAM PROVINSI',
+      categoryName: 'Koordinasi Provinsi'
+    };
+  }
+
   // Default: Domisili - Kode 470
   return {
     code: '470',

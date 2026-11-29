@@ -20,7 +20,9 @@ import {
   Wallet,
   Baby,
   Building2,
-  Home
+  Building,
+  Home,
+  UserX
 } from 'lucide-react';
 
 /**
@@ -70,10 +72,61 @@ export function getServiceIconMeta(name: string = '', id: string = '') {
   if (q.includes('rumah') || q.includes('kpr')) {
     return { Icon: Building2, color: 'text-stone-600 dark:text-stone-400', bg: 'bg-stone-50 dark:bg-stone-900/70', border: 'border-stone-200 dark:border-stone-700', cardBg: 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-stone-300 dark:hover:border-stone-600', topBar: 'bg-stone-500' };
   }
+  if (q.includes('mati') || q.includes('kematian') || q.includes('meninggal')) {
+    return { Icon: UserX, color: 'text-slate-700 dark:text-slate-300', bg: 'bg-slate-100 dark:bg-slate-800', border: 'border-slate-300 dark:border-slate-700', cardBg: 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600', topBar: 'bg-slate-700' };
+  }
+  if (q.includes('camat') || q.includes('kecamatan')) {
+    return { Icon: Building, color: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-50 dark:bg-indigo-950/60', border: 'border-indigo-200 dark:border-indigo-800/50', cardBg: 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700', topBar: 'bg-indigo-600' };
+  }
+  if (q.includes('disdukcapil') || q.includes('adduk') || q.includes('capil')) {
+    return { Icon: FileCheck2, color: 'text-cyan-600 dark:text-cyan-400', bg: 'bg-cyan-50 dark:bg-cyan-950/60', border: 'border-cyan-200 dark:border-cyan-800/50', cardBg: 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-cyan-300 dark:hover:border-cyan-700', topBar: 'bg-cyan-600' };
+  }
+  if (q.includes('dinsos') || q.includes('dinas sosial') || q.includes('dtks')) {
+    return { Icon: HeartHandshake, color: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-50 dark:bg-rose-950/60', border: 'border-rose-200 dark:border-rose-800/50', cardBg: 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-rose-300 dark:hover:border-rose-700', topBar: 'bg-rose-600' };
+  }
+  if (q.includes('provinsi') || q.includes('hibah') || q.includes('usulan')) {
+    return { Icon: Landmark, color: 'text-violet-600 dark:text-violet-400', bg: 'bg-violet-50 dark:bg-violet-950/60', border: 'border-violet-200 dark:border-violet-800/50', cardBg: 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-violet-300 dark:hover:border-violet-700', topBar: 'bg-violet-600' };
+  }
   if (q.includes('domisili')) {
     return { Icon: Home, color: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-50 dark:bg-sky-950/60', border: 'border-sky-200 dark:border-sky-800/50', cardBg: 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-sky-300 dark:hover:border-sky-700', topBar: 'bg-sky-500' };
   }
   return { Icon: FileText, color: 'text-slate-600 dark:text-slate-300', bg: 'bg-slate-100 dark:bg-slate-800', border: 'border-slate-200 dark:border-slate-700', cardBg: 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700', topBar: 'bg-emerald-600' };
+}
+
+function getServiceDomainCategory(svc: VillageService): string {
+  const q = `${svc.id} ${svc.name} ${svc.shortName || ''}`.toLowerCase();
+  if (
+    q.includes('usaha') ||
+    q.includes('sku') ||
+    q.includes('sporadik') ||
+    (q.includes('tanah') && !q.includes('rumah')) ||
+    q.includes('waris')
+  ) {
+    return 'usaha';
+  }
+  if (
+    q.includes('tidak mampu') ||
+    q.includes('sktm') ||
+    q.includes('penghasilan') ||
+    q.includes('dinsos') ||
+    q.includes('dtks') ||
+    q.includes('bpjs') ||
+    q.includes('rumah') ||
+    q.includes('kpr')
+  ) {
+    return 'sosial';
+  }
+  if (
+    q.includes('skck') ||
+    q.includes('polisi') ||
+    q.includes('hilang') ||
+    q.includes('kehilangan') ||
+    q.includes('camat') ||
+    q.includes('provinsi')
+  ) {
+    return 'umum';
+  }
+  return 'kependudukan';
 }
 
 interface DocumentListProps {
@@ -91,7 +144,10 @@ export const DocumentList: React.FC<DocumentListProps> = ({ onSelectService }) =
       svc.description.toLowerCase().includes(searchQuery.toLowerCase());
     
     if (selectedCategory === 'all') return matchesSearch;
-    return svc.category === selectedCategory && matchesSearch;
+    return (
+      (svc.category === selectedCategory || getServiceDomainCategory(svc) === selectedCategory) &&
+      matchesSearch
+    );
   });
 
   return (
@@ -158,7 +214,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({ onSelectService }) =
                       <SvcIcon className="w-5 h-5" />
                     </div>
                     <div className="flex items-center space-x-1.5">
-                      {['srv-6', 'srv-7', 'srv-8', 'srv-9', 'srv-nikah-bundle'].includes(svc.id) && (
+                      {['srv-6', 'srv-7', 'srv-8', 'srv-9', 'srv-nikah-bundle', 'srv-kematian', 'srv-rec-camat', 'srv-rec-disdukcapil', 'srv-rec-dinsos', 'srv-rec-provinsi'].includes(svc.id) && (
                         <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50">
                           Baru
                         </span>

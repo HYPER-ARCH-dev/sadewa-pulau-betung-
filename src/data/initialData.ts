@@ -173,9 +173,10 @@ export const INITIAL_SERVICES: VillageService[] = [
     cost: 'Gratis (Rp 0)',
     isActive: true,
     requiredFields: [
-      { id: 'business_name', label: 'Nama Usaha / Toko', type: 'text', required: true, helper: 'Contoh: Usaha Kopi Betung Sejahtera' },
+      { id: 'business_name', label: 'Nama Usaha / Toko', type: 'text', required: true, helper: 'Contoh: Usaha Kopi Sejahtera' },
       { id: 'business_type', label: 'Jenis / Bidang Usaha', type: 'text', required: true, helper: 'Contoh: Perdagangan Hasil Bumi / Kuliner' },
-      { id: 'business_address', label: 'Lokasi Usaha (RT/Dusun)', type: 'text', required: true, helper: 'Contoh: RT 03 Dusun Betung Indah' },
+      { id: 'business_address', label: 'Lokasi Usaha (RT/Dusun)', type: 'text', required: true, helper: 'Contoh: RT 03 Dusun I' },
+      { id: 'business_start_year', label: 'Tahun Berdiri Usaha (Opsional)', type: 'number', required: false, helper: 'Contoh: 2020' },
       { id: 'purpose', label: 'Tujuan Penggunaan Surat', type: 'text', required: true, helper: 'Contoh: Pengajuan KUR Bank / Tambahan Modal' }
     ]
   },
@@ -204,7 +205,9 @@ export const INITIAL_SERVICES: VillageService[] = [
     requiredFields: [
       { id: 'name_in_ktp', label: 'Nama Tercantum di KTP/KK', type: 'text', required: true },
       { id: 'name_in_document', label: 'Nama Tercantum di Dokumen Lain', type: 'text', required: true },
-      { id: 'document_source', label: 'Nama Dokumen yang Berbeda', type: 'text', required: true, helper: 'Contoh: Ijazah SMA / Buku Tabungan Bank Jambi / BPJS' },
+      { id: 'document_source', label: 'Nama Dokumen yang Berbeda', type: 'text', required: true, helper: 'Contoh: Ijazah SMA / Buku Tabungan Bank / BPJS' },
+      { id: 'document_number', label: 'Nomor Dokumen Pembanding (Opsional)', type: 'text', required: false, helper: 'Contoh: Nomor Ijazah / Nomor Sertifikat / Nomor Rekening' },
+      { id: 'difference_reason', label: 'Keterangan / Alasan Perbedaan (Opsional)', type: 'textarea', required: false, helper: 'Contoh: Kesalahan penulisan ejaan nama saat penerbitan ijazah' },
       { id: 'purpose', label: 'Keperluan Perbaikan / Penggunaan', type: 'text', required: true }
     ]
   },
@@ -234,7 +237,9 @@ export const INITIAL_SERVICES: VillageService[] = [
     isActive: true,
     requiredFields: [
       { id: 'deceased_name', label: 'Nama Almarhum / Pewaris', type: 'text', required: true },
-      { id: 'death_date', label: 'Tanggal Meninggal Dunia', type: 'text', required: true, helper: 'Contoh: 12 Januari 2025' },
+      { id: 'nik_pewaris', label: 'NIK Pewaris (16 Digit)', type: 'text', required: true },
+      { id: 'tanggal_meninggal_pewaris', label: 'Tanggal Meninggal Dunia', type: 'text', required: true, helper: 'Contoh: 12 Januari 2025' },
+      { id: 'tempat_meninggal_pewaris', label: 'Tempat Meninggal Dunia', type: 'text', required: true, helper: 'Contoh: Rumah Duka / RSUD' },
       { id: 'heirs_list', label: 'Daftar Nama Ahli Waris & Hubungan', type: 'textarea', required: true, helper: 'Contoh: 1. Siti Aminah (Istri), 2. Budi Santoso (Anak Kandung)' },
       { id: 'purpose', label: 'Keperluan Surat', type: 'text', required: true, helper: 'Contoh: Pengurusan Rekening Tabungan Bank / Pengalihan Hak' }
     ]
@@ -393,7 +398,99 @@ export const INITIAL_SERVICES: VillageService[] = [
     isActive: true,
     requiredFields: [
       { id: 'lost_item', label: 'Barang / Dokumen yang Hilang', type: 'text', required: true, helper: 'Contoh: KTP Asli / Kartu Keluarga / Buku Tabungan' },
-      { id: 'estimated_location', label: 'Perkiraan Lokasi & Waktu Kehilangan', type: 'text', required: true, helper: 'Contoh: Sekitar Pasar Pemayung, 28 Agustus 2026' }
+      { id: 'estimated_location', label: 'Perkiraan Lokasi & Waktu Kehilangan', type: 'text', required: true, helper: 'Contoh: Sekitar Pasar Kecamatan, 28 Agustus 2026' }
+    ]
+  },
+  {
+    id: 'srv-kematian',
+    name: 'Surat Keterangan Kematian',
+    shortName: 'Kematian',
+    category: 'CLASS_A',
+    letterClass: 'CLASS_A',
+    allowDownload: false,
+    isMultiPage: false,
+    description: 'Surat resmi pencatatan peristiwa kematian warga desa guna penerbitan Akta Kematian di Dinas Dukcapil serta pengurusan ahli waris dan klaim asuransi.',
+    requirements: [
+      'KTP & Kartu Keluarga (KK) Almarhum / Almarhumah',
+      'KTP Pelapor (Ahli Waris / Keluarga Terdekat)',
+      'Surat Keterangan Kematian Medis dari RS / Puskesmas / Bidan (jika ada)',
+      'Surat Pengantar RT setempat'
+    ],
+    procedures: [
+      'Pelaporan peristiwa kematian oleh keluarga/pelapor beserta dokumen identitas almarhum',
+      'Verifikasi data kependudukan dan saksi oleh operator pelayanan desa',
+      'Pengesahan Surat Keterangan Kematian oleh Kepala Desa',
+      'Pengambilan naskah resmi di Kantor Desa untuk dibawa ke Disdukcapil'
+    ],
+    estimatedDays: '1 Hari Kerja',
+    cost: 'Gratis (Rp 0)',
+    isActive: true,
+    requiredFields: [
+      { id: 'deceased_name', label: 'Nama Lengkap Almarhum / Almarhumah', type: 'text', required: true, helper: 'Nama lengkap sesuai KTP/KK almarhum' },
+      { id: 'deceased_nik', label: 'NIK Almarhum / Almarhumah', type: 'text', required: true, helper: '16 digit NIK sesuai KTP/KK' },
+      { id: 'deceased_gender', label: 'Jenis Kelamin Almarhum', type: 'select', options: ['Laki-laki', 'Perempuan'], required: true },
+      { id: 'deceased_age', label: 'Umur Saat Meninggal (Tahun)', type: 'number', required: false, helper: 'Contoh: 68' },
+      { id: 'reporter_relation', label: 'Hubungan Pelapor dengan Almarhum', type: 'select', options: ['Anak Kandung', 'Suami / Istri', 'Orang Tua', 'Saudara Kandung', 'Keluarga / Famili Lain'], required: true },
+      { id: 'death_date', label: 'Tanggal & Jam Meninggal Dunia', type: 'text', required: true, helper: 'Contoh: 15 Juli 2026, Pukul 14:20 WIB' },
+      { id: 'death_place', label: 'Tempat Meninggal Dunia', type: 'text', required: true, helper: 'Contoh: Kediaman Keluarga RT 02 / RSUD Setempat' },
+      { id: 'death_cause', label: 'Penyebab Meninggal Dunia', type: 'select', options: ['Sakit Biasa / Usia Lanjut', 'Sakit Menahun di Rumah Sakit', 'Kecelakaan', 'Wabah / Penyakit Menular', 'Lainnya'], required: true },
+      { id: 'burial_place', label: 'Tempat Pemakaman / TPU', type: 'text', required: true, helper: 'Contoh: TPU Muslimin Dusun Setempat' }
+    ]
+  },
+  {
+    id: 'srv-rec-camat',
+    name: 'Surat Pengantar Rekomendasi Camat',
+    shortName: 'Rekomendasi Camat',
+    category: 'CLASS_A',
+    letterClass: 'CLASS_A',
+    allowDownload: false,
+    isMultiPage: false,
+    description: 'Surat pengantar rekomendasi resmi tingkat kecamatan untuk perizinan, rekomendasi bantuan bencana, hibah, atau dispensasi administrasi di Kantor Camat.',
+    requirements: [
+      'KTP & Kartu Keluarga (KK) Pemohon',
+      'Berkas proposal atau surat pengantar pendukung sesuai keperluan',
+      'Surat Pengantar RT setempat'
+    ],
+    procedures: [
+      'Pengajuan permohonan dan verifikasi berkas oleh Kasi Pelayanan',
+      'Pemeriksaan kelayakan lapangan oleh perangkat desa',
+      'Penerbitan surat rekomendasi resmi bertandatangan Kepala Desa untuk diteruskan ke Kantor Camat'
+    ],
+    estimatedDays: '1 - 2 Hari Kerja',
+    cost: 'Gratis (Rp 0)',
+    isActive: true,
+    requiredFields: [
+      { id: 'target_subdistrict', label: 'Tujuan Instansi / Jabatan', type: 'text', required: true, helper: 'Contoh: Camat Pemayung / Sekcam Bagian Pelayanan' },
+      { id: 'village_reg_number', label: 'Nomor Registrasi Berkas Desa (Opsional)', type: 'text', required: false, helper: 'Kosongkan jika belum ada nomor agenda khusus' },
+      { id: 'purpose', label: 'Keperluan Rekomendasi Kecamatan', type: 'textarea', required: true, helper: 'Contoh: Permohonan rekomendasi izin keramaian / bantuan hibah / dispensasi nikah' }
+    ]
+  },
+  {
+    id: 'srv-rec-provinsi',
+    name: 'Surat Pengantar Usulan / Program Provinsi',
+    shortName: 'Pengantar Provinsi',
+    category: 'CLASS_A',
+    letterClass: 'CLASS_A',
+    allowDownload: false,
+    isMultiPage: false,
+    description: 'Surat pengantar dukungan Pemerintah Desa atas pengajuan proposal bantuan hibah, sarana prasarana, atau program pemberdayaan ke tingkat Pemerintah Provinsi.',
+    requirements: [
+      'KTP Penanggung Jawab / Ketua Kelompok & KK',
+      'Proposal Lengkap Kegiatan / Bantuan',
+      'Berita Acara Musyawarah / RKPDes terkait (jika kelompok masyarakat)'
+    ],
+    procedures: [
+      'Penyerahan draf proposal usulan dan kelengkapan identitas pengusul',
+      'Verifikasi kesesuaian program dengan RKPDes oleh perangkat desa',
+      'Pengesahan surat pengantar dukungan Kepala Desa untuk diajukan ke Dinas Provinsi terkait'
+    ],
+    estimatedDays: '2 - 3 Hari Kerja',
+    cost: 'Gratis (Rp 0)',
+    isActive: true,
+    requiredFields: [
+      { id: 'provincial_agency', label: 'Instansi / Dinas Provinsi Tujuan', type: 'text', required: true, helper: 'Contoh: Gubernur c.q. Dinas Pertanian / Dinas Sosial Provinsi' },
+      { id: 'program_title', label: 'Nama Usulan Program / Proposal', type: 'text', required: true, helper: 'Contoh: Proposal Bantuan Bibit Perkebunan / Sarana Pemuda' },
+      { id: 'purpose', label: 'Ringkasan Tujuan & Manfaat Program', type: 'textarea', required: true }
     ]
   },
 
@@ -428,6 +525,7 @@ export const INITIAL_SERVICES: VillageService[] = [
     requiredFields: [
       { id: 'origin_address', label: 'Alamat Asal', type: 'text', required: true },
       { id: 'living_since', label: 'Tinggal di Desa Sejak Tahun', type: 'number', required: true },
+      { id: 'residence_status', label: 'Status Tempat Tinggal (Opsional)', type: 'select', options: ['Milik Sendiri', 'Sewa / Kontrak Rumah', 'Menumpang Famili', 'Mess / Asrama Pekerja'], required: false },
       { id: 'purpose', label: 'Keperluan Surat', type: 'text', required: true }
     ]
   },
@@ -510,7 +608,9 @@ export const INITIAL_SERVICES: VillageService[] = [
     cost: 'Gratis (Rp 0)',
     isActive: true,
     requiredFields: [
-      { id: 'purpose', label: 'Instansi / Keperluan Surat', type: 'text', required: true, helper: 'Contoh: Persyaratan Seleksi CPNS Kemendagri / Rekrutmen BUMN' }
+      { id: 'father_name', label: 'Nama Ayah Kandung (Opsional)', type: 'text', required: false, helper: 'Jika ingin dicantumkan di naskah surat' },
+      { id: 'mother_name', label: 'Nama Ibu Kandung (Opsional)', type: 'text', required: false, helper: 'Jika ingin dicantumkan di naskah surat' },
+      { id: 'purpose', label: 'Instansi / Keperluan Surat', type: 'text', required: true, helper: 'Contoh: Persyaratan Seleksi CPNS / Rekrutmen BUMN / Beasiswa' }
     ]
   },
   {
@@ -599,8 +699,62 @@ export const INITIAL_SERVICES: VillageService[] = [
     isActive: true,
     requiredFields: [
       { id: 'current_living_status', label: 'Status Tempat Tinggal Saat Ini', type: 'select', options: ['Menumpang di Rumah Orang Tua', 'Mengontrak / Sewa', 'Tinggal di Rumah Kerabat / Dinas'], required: true },
-      { id: 'bank_name', label: 'Bank / Instansi Penyelenggara KPR', type: 'text', required: true, helper: 'Contoh: Bank BTN Cabang Jambi' },
-      { id: 'housing_target', label: 'Lokasi Perumahan yang Dituju', type: 'text', required: true, helper: 'Contoh: Perumahan Griya Pemayung Asri' }
+      { id: 'bank_name', label: 'Bank / Instansi Penyelenggara KPR', type: 'text', required: true, helper: 'Contoh: Bank BTN Cabang Setempat' },
+      { id: 'housing_target', label: 'Lokasi Perumahan yang Dituju', type: 'text', required: true, helper: 'Contoh: Perumahan Griya Asri Blok C-12' }
+    ]
+  },
+  {
+    id: 'srv-rec-disdukcapil',
+    name: 'Surat Pengantar Layanan Adduk Disdukcapil',
+    shortName: 'Pengantar Disdukcapil',
+    category: 'CLASS_B',
+    letterClass: 'CLASS_B',
+    allowDownload: true,
+    isMultiPage: false,
+    description: 'Surat pengantar resmi desa untuk pengurusan penerbitan, cetak ulang, atau pembaruan data KTP-el, Kartu Keluarga (KK), dan Akta Sipil di Dinas Dukcapil.',
+    requirements: [
+      'KTP & Kartu Keluarga (KK) Lama / Rusak / Fotokopi',
+      'Dokumen pendukung perubahan data (Ijazah / Buku Nikah / Akta Lahir)',
+      'Surat Pengantar RT setempat'
+    ],
+    procedures: [
+      'Pengisian jenis layanan kependudukan dan alasan permohonan',
+      'Pengecekan kecocokan elemen data SIAK oleh operator desa',
+      'Penerbitan surat pengantar ber-TTE Kepala Desa untuk dibawa ke Disdukcapil'
+    ],
+    estimatedDays: '1 Hari Kerja',
+    cost: 'Gratis (Rp 0)',
+    isActive: true,
+    requiredFields: [
+      { id: 'capil_service_type', label: 'Jenis Layanan Adduk Disdukcapil', type: 'select', options: ['Penerbitan / Cetak Ulang KTP-el', 'Pembaharuan / Pecah Kartu Keluarga (KK)', 'Penerbitan Akta Kelahiran / Kematian', 'Perbaikan / Perubahan Elemen Data SIAK'], required: true },
+      { id: 'reason', label: 'Alasan / Keterangan Pengajuan', type: 'textarea', required: true, helper: 'Contoh: KTP rusak terkelupas / Penambahan anggota keluarga / Pembetulan ejaan nama' }
+    ]
+  },
+  {
+    id: 'srv-rec-dinsos',
+    name: 'Surat Rekomendasi Dinas Sosial (BPJS / DTKS)',
+    shortName: 'Rekomendasi Dinsos',
+    category: 'CLASS_B',
+    letterClass: 'CLASS_B',
+    allowDownload: true,
+    isMultiPage: false,
+    description: 'Surat rekomendasi resmi pemerintah desa guna fasilitasi pengaktifan BPJS Kesehatan PBI, pemutakhiran data DTKS, dan layanan perlindungan sosial di Dinas Sosial.',
+    requirements: [
+      'KTP & Kartu Keluarga (KK) Pemohon',
+      'Surat Keterangan Tidak Mampu / Pengantar RT setempat',
+      'Kartu KIS / BPJS atau bukti kendala kepesertaan (jika reaktivasi)'
+    ],
+    procedures: [
+      'Pencocokan status sosial ekonomi pada data SIKS-NG / DTKS desa',
+      'Verifikasi kelayakan usulan oleh operator kesejahteraan desa',
+      'Pengesahan surat rekomendasi ber-TTE Kepala Desa untuk diteruskan ke Dinas Sosial'
+    ],
+    estimatedDays: '1 Hari Kerja',
+    cost: 'Gratis (Rp 0)',
+    isActive: true,
+    requiredFields: [
+      { id: 'bansos_program_type', label: 'Jenis Program Bantuan Sosial', type: 'select', options: ['BPJS Kesehatan PBI (APBD / APBN)', 'Usulan / Pemutakhiran Data DTKS', 'Bantuan Sosial PKH / BPNT / Sembako', 'Rekomendasi Keringanan Biaya RS / Kemanusiaan'], required: true },
+      { id: 'purpose', label: 'Keperluan Pengajuan Rekomendasi', type: 'textarea', required: true, helper: 'Contoh: Reaktivasi kepesertaan BPJS PBI untuk pengobatan rawat inap' }
     ]
   }
 ];

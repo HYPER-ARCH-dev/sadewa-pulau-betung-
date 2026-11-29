@@ -233,8 +233,20 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
       filledCount++;
     }
     if (pendingLetterDraft.extraFields && Object.keys(pendingLetterDraft.extraFields).length > 0) {
-      setExtraFields(pendingLetterDraft.extraFields);
-      filledCount += Object.keys(pendingLetterDraft.extraFields).length;
+      const normalizedExtra: Record<string, string> = { ...pendingLetterDraft.extraFields };
+      if (normalizedExtra.death_date && !normalizedExtra.tanggal_meninggal_pewaris) {
+        normalizedExtra.tanggal_meninggal_pewaris = normalizedExtra.death_date;
+      }
+      if (normalizedExtra.land_location && !normalizedExtra.lokasi_tanah) {
+        normalizedExtra.lokasi_tanah = normalizedExtra.land_location;
+      }
+      if (normalizedExtra.land_area && !normalizedExtra.luas_tanah) {
+        normalizedExtra.luas_tanah = normalizedExtra.land_area;
+      } else if (normalizedExtra.luas_tanah && !normalizedExtra.land_area) {
+        normalizedExtra.land_area = normalizedExtra.luas_tanah;
+      }
+      setExtraFields(normalizedExtra);
+      filledCount += Object.keys(normalizedExtra).length;
     }
 
     setPanjulDraftBanner({
@@ -850,9 +862,11 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
   const handleApplyCalculatedArea = () => {
     const areaResult = calculateCurrentPolygonArea();
     if (areaResult && areaResult.areaSqM > 0) {
+      const formattedArea = `${areaResult.areaSqM.toLocaleString('id-ID')} m²`;
       setExtraFields((prev) => ({
         ...prev,
-        luas_tanah: `${areaResult.areaSqM.toLocaleString('id-ID')} m²`
+        luas_tanah: formattedArea,
+        land_area: formattedArea
       }));
       addToast(
         'success',
@@ -1318,7 +1332,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-1.5 sm:gap-2">
               {services.map((s) => {
                 const isSelected = activeService?.id === s.id;
-                const isNew = ['srv-6', 'srv-7', 'srv-8', 'srv-9', 'srv-nikah-bundle'].includes(s.id);
+                const isNew = ['srv-6', 'srv-7', 'srv-8', 'srv-9', 'srv-nikah-bundle', 'srv-kematian', 'srv-rec-camat', 'srv-rec-disdukcapil', 'srv-rec-dinsos', 'srv-rec-provinsi'].includes(s.id);
                 const { Icon: IconComponent, color: iconColor } = getServiceIconMeta(s.name, s.id);
 
                 return (
@@ -1588,6 +1602,34 @@ export const LetterForm: React.FC<LetterFormProps> = ({ onBackToCatalog, onTrack
                       className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600 min-h-[80px]"
                       required
                     />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                        Perkiraan Luas Tanah (m²) {extraFields.sporadik_mode === 'manual' && <span className="text-rose-500">*</span>}
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Contoh: 1.200 m² (otomatis terisi jika pakai Salin Luas GPS)"
+                        value={extraFields.land_area || extraFields.luas_tanah || ''}
+                        onChange={(e) => setExtraFields({ ...extraFields, land_area: e.target.value, luas_tanah: e.target.value })}
+                        required={extraFields.sporadik_mode === 'manual'}
+                        className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                        Asal Perolehan Tanah <span className="text-rose-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Contoh: Warisan Orang Tua Tahun 2005 / Jual Beli / Hibah"
+                        value={extraFields.land_source || ''}
+                        onChange={(e) => setExtraFields({ ...extraFields, land_source: e.target.value })}
+                        required
+                        className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      />
+                    </div>
                   </div>
                 </div>
                 

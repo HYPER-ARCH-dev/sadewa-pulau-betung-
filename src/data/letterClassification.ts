@@ -46,8 +46,8 @@ export const LETTER_FORMAT_CONFIGS: LetterFormatConfig[] = [
     id: 'srv-beda-nama',
     name: 'Surat Keterangan Beda Nama / Identitas',
     shortName: 'Beda Nama',
-    category: 'CLASS_B',
-    documentClass: 'B',
+    category: 'CLASS_A',
+    documentClass: 'A',
     allowDownload: false,
     isMultiPage: false,
     codePrefix: '140/SK-BEDA',
@@ -125,8 +125,8 @@ export const LETTER_FORMAT_CONFIGS: LetterFormatConfig[] = [
     id: 'srv-pindah-domisili',
     name: 'Surat Keterangan Pindah Domisili',
     shortName: 'Pindah Domisili',
-    category: 'CLASS_B',
-    documentClass: 'B',
+    category: 'CLASS_A',
+    documentClass: 'A',
     allowDownload: false,
     isMultiPage: false,
     codePrefix: '470/SK-PINDAH',
@@ -144,8 +144,8 @@ export const LETTER_FORMAT_CONFIGS: LetterFormatConfig[] = [
     id: 'srv-janda-duda',
     name: 'Surat Keterangan Status Janda / Duda',
     shortName: 'Janda / Duda',
-    category: 'CLASS_B',
-    documentClass: 'B',
+    category: 'CLASS_A',
+    documentClass: 'A',
     allowDownload: false,
     isMultiPage: false,
     codePrefix: '474.3/SK-JD',
@@ -162,8 +162,8 @@ export const LETTER_FORMAT_CONFIGS: LetterFormatConfig[] = [
     id: 'srv-kehilangan',
     name: 'Surat Pengantar Laporan Kehilangan',
     shortName: 'Kehilangan',
-    category: 'CLASS_B',
-    documentClass: 'B',
+    category: 'CLASS_A',
+    documentClass: 'A',
     allowDownload: false,
     isMultiPage: false,
     codePrefix: '330/SP-HILANG',
@@ -174,7 +174,26 @@ export const LETTER_FORMAT_CONFIGS: LetterFormatConfig[] = [
       'Surat Pengantar dari Ketua RT Setempat',
       'Rincian / Fotokopi Dokumen atau Barang yang Hilang'
     ],
-    description: 'Pengantar pembuatan Surat Tanda Penerimaan Laporan Kehilangan (STPLK) di Polsek Pemayung.'
+    description: 'Pengantar pembuatan Surat Tanda Penerimaan Laporan Kehilangan (STPLK) di Polsek.'
+  },
+  {
+    id: 'srv-kematian',
+    name: 'Surat Keterangan Kematian',
+    shortName: 'Kematian',
+    category: 'CLASS_A',
+    documentClass: 'A',
+    allowDownload: false,
+    isMultiPage: false,
+    codePrefix: '474.3/SK-MATI',
+    iconName: 'UserX',
+    requiresPhysicalVerification: true,
+    requirements: [
+      'KTP & Kartu Keluarga (KK) Almarhum / Almarhumah',
+      'KTP Pelapor (Keluarga / Ahli Waris)',
+      'Surat Keterangan Kematian dari Rumah Sakit / Puskesmas / Bidan (jika wafat di faskes)',
+      'Surat Pengantar dari Ketua RT Setempat'
+    ],
+    description: 'Surat pencatatan peristiwa kematian warga desa untuk penerbitan Akta Kematian di Dinas Dukcapil dan pengurusan ahli waris.'
   },
 
   // --- KELAS B (Umum, allowDownload: true) ---
@@ -253,8 +272,8 @@ export const LETTER_FORMAT_CONFIGS: LetterFormatConfig[] = [
     id: 'srv-penghasilan-ortu',
     name: 'Surat Keterangan Penghasilan Orang Tua',
     shortName: 'Penghasilan Ortu',
-    category: 'CLASS_A',
-    documentClass: 'A',
+    category: 'CLASS_B',
+    documentClass: 'B',
     allowDownload: true,
     isMultiPage: false,
     codePrefix: '470/SK-HASIL',
@@ -441,6 +460,9 @@ export function getLetterFormatConfig(serviceNameOrId: string = ''): LetterForma
   }
   if (q.includes('penghasilan') || q.includes('gaji')) {
     return LETTER_FORMAT_CONFIGS.find((c) => c.id === 'srv-penghasilan-ortu')!;
+  }
+  if (q.includes('mati') || q.includes('kematian') || q.includes('meninggal')) {
+    return LETTER_FORMAT_CONFIGS.find((c) => c.id === 'srv-kematian')!;
   }
   if (q.includes('lahir') || q.includes('kelahiran')) {
     return LETTER_FORMAT_CONFIGS.find((c) => c.id === 'srv-kelahiran')!;

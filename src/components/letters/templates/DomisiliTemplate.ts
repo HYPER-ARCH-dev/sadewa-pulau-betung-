@@ -13,14 +13,18 @@ export function buildDomisiliTemplate(
   vCtx?: LetterVillageContext
 ): LetterTemplateDetails {
   const ctx = vCtx || DEFAULT_LETTER_VILLAGE_CONTEXT;
-  const originAddr = sanitizeText(request.formData?.origin_address, '');
-  const livingSince = sanitizeText(request.formData?.living_since, '');
+  const originAddr = sanitizeText(request.formData?.origin_address || request.formData?.alamatDomisili, '');
+  const livingSince = sanitizeText(request.formData?.living_since || request.formData?.sejakTanggal, '');
+  const residenceStatus = sanitizeText(request.formData?.residence_status || request.formData?.statusBangunan, '');
   const domFields: { label: string; value: string }[] = [];
   if (originAddr) {
     domFields.push({ label: 'Alamat Asal', value: originAddr });
   }
   if (livingSince) {
-    domFields.push({ label: 'Tinggal di Desa Sejak', value: `Tahun ${livingSince}` });
+    domFields.push({ label: 'Tinggal di Desa Sejak', value: /^\d{4}$/.test(livingSince) ? `Tahun ${livingSince}` : livingSince });
+  }
+  if (residenceStatus) {
+    domFields.push({ label: 'Status Tempat Tinggal', value: residenceStatus });
   }
 
   return {

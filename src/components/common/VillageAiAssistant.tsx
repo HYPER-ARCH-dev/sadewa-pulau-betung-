@@ -15,7 +15,7 @@
 // ============================================================================
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, X, RefreshCw, MessageSquare, ChevronDown, Check, Copy, Mic, MicOff, Volume2, VolumeX, FileText, ArrowRight } from 'lucide-react';
+import { Send, X, RefreshCw, MessageSquare, ChevronDown, ChevronLeft, Check, Copy, Mic, MicOff, Volume2, VolumeX, FileText, ArrowRight } from 'lucide-react';
 import { api } from '../../services/api';
 import { useApp } from '../../context/AppContext';
 import { PanjulLetterDraft } from '../../types';
@@ -433,43 +433,102 @@ Selengkapnya dapat dilihat di menu **UMKM Desa**.`;
     ]);
   };
 
+  const [isExpanded, setIsExpanded] = useState(false);
+  const dockRef = useRef<HTMLElement | null>(null);
+
+  // Tutup drawer bantuan saat pengguna mengetuk area luar di layar sentuh
+  useEffect(() => {
+    if (!isExpanded) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (dockRef.current && !dockRef.current.contains(event.target as Node)) {
+        setIsExpanded(false);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [isExpanded]);
+
   return (
     <>
-      {/* Floating Action Cluster: Emergency SOS & PANJUL Assistant */}
-      <div className="fixed bottom-20 md:bottom-6 right-3 sm:right-6 z-[120] flex flex-col items-end gap-2.5 sm:gap-3 print:hidden">
-        {/* Floating Emergency SOS Button */}
+      {/* Floating Action Drawer: Emergency SOS & PANJUL Assistant (Docked on Right Edge) */}
+      <aside
+        ref={dockRef}
+        aria-label="Menu Bantuan Cepat"
+        onMouseEnter={() => setIsExpanded(true)}
+        onMouseLeave={() => setIsExpanded(false)}
+        className={`fixed right-0 top-[68%] -translate-y-1/2 z-[120] flex items-stretch print:hidden rounded-l-2xl bg-slate-900/95 backdrop-blur-xl border border-r-0 border-white/15 shadow-[0_14px_38px_-8px_rgba(2,6,23,0.55)] ring-1 ring-inset ring-white/10 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none overflow-hidden ${
+          isExpanded ? 'translate-x-0' : 'translate-x-[calc(100%-44px)]'
+        }`}
+      >
+        {/* Integrated 44px Edge Handle Tab */}
         <button
-          onClick={() => setIsSosOpen(true)}
-          aria-label="Panggilan Darurat SOS"
-          title="Kontak Cepat Siaga Darurat 24 Jam"
-          className="group relative min-h-[44px] flex items-center gap-2.5 bg-gradient-to-r from-rose-600 via-rose-700 to-red-700 hover:from-rose-500 hover:to-red-600 text-white px-3.5 sm:px-4.5 py-2.5 sm:py-3 rounded-full shadow-2xl shadow-rose-950/35 border border-rose-300/25 ring-1 ring-inset ring-white/20 transition-all duration-200 hover:scale-[1.03] active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-400/40 cursor-pointer"
-          id="btn-floating-sos"
+          type="button"
+          onClick={() => setIsExpanded((prev) => !prev)}
+          aria-expanded={isExpanded}
+          aria-label={isExpanded ? 'Sembunyikan menu bantuan' : 'Tampilkan menu bantuan'}
+          title="Sentuh atau arahkan kursor untuk membuka menu bantuan"
+          className="w-[44px] shrink-0 flex flex-col items-center justify-center gap-2.5 py-3.5 px-1 bg-gradient-to-b from-emerald-950/80 via-slate-900/90 to-rose-950/70 hover:from-emerald-900/80 hover:to-rose-900/70 border-r border-white/10 text-slate-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400 transition-colors"
         >
-          <SosBeaconIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white shrink-0 transition-transform duration-200 group-hover:scale-110" />
-          <div className="text-left hidden sm:block">
-            <span className="block text-xs font-black tracking-wider uppercase text-white leading-tight">SOS Darurat</span>
-            <span className="block text-[10px] text-rose-100/90 font-medium leading-tight">Kontak Siaga 24 Jam</span>
+          <ChevronLeft
+            className={`w-4 h-4 text-emerald-300 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+              isExpanded ? 'rotate-180 text-slate-300' : ''
+            }`}
+          />
+          <span className="[writing-mode:vertical-rl] rotate-180 text-[11px] font-semibold tracking-wider text-slate-100 select-none whitespace-nowrap">
+            Bantuan
+          </span>
+          <div className="flex flex-col items-center gap-1" aria-hidden="true">
+            <span className="w-3.5 h-[2px] rounded-xs bg-rose-400/90" />
+            <span className="w-3.5 h-[2px] rounded-xs bg-emerald-400/90" />
           </div>
-          <span className="text-xs font-black uppercase sm:hidden pr-0.5">SOS</span>
         </button>
 
-        {/* Floating PANJUL Launcher Button */}
-        {!isOpen && (
+        {/* Action Cards Tray */}
+        <div className="p-2.5 flex flex-col gap-2 min-w-[206px] bg-gradient-to-b from-slate-900/40 to-slate-950/60">
+          {/* Floating Emergency SOS Button */}
           <button
-            onClick={() => setIsOpen(true)}
-            aria-label="Buka PANJUL"
-            className="group relative min-h-[44px] flex items-center gap-2.5 sm:gap-3 bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 hover:from-emerald-700 hover:to-teal-600 text-white px-3.5 sm:pl-4 sm:pr-5 py-2.5 sm:py-3 rounded-full shadow-2xl shadow-emerald-950/35 border border-emerald-300/25 ring-1 ring-inset ring-white/15 transition-all duration-200 hover:scale-[1.03] active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300/50 cursor-pointer"
-            id="btn-floating-panjul"
+            type="button"
+            onClick={() => {
+              setIsSosOpen(true);
+              setIsExpanded(false);
+            }}
+            aria-label="Panggilan Darurat SOS"
+            title="Kontak Cepat Siaga Darurat 24 Jam"
+            className="group/sos min-h-[44px] w-full flex items-center gap-2.5 bg-gradient-to-br from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white px-3 py-2 rounded-xl shadow-md border border-rose-300/25 ring-1 ring-inset ring-white/15 transition-all duration-150 active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+            id="btn-floating-sos"
           >
-            <PanjulCoreIcon className="w-5 h-5 sm:w-6 sm:h-6 text-white shrink-0 transition-transform duration-200 group-hover:scale-110" />
-            <div className="text-left">
-              <span className="text-xs font-bold tracking-wide sm:hidden pr-0.5">PANJUL</span>
-              <span className="text-xs font-bold tracking-wide hidden sm:block leading-tight">Tanya PANJUL</span>
-              <span className="text-[10px] text-emerald-100/90 font-medium leading-tight hidden sm:block">Bantuan Pelayanan 24 Jam</span>
+            <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+              <SosBeaconIcon className="w-5 h-5 text-white transition-transform duration-150 group-hover/sos:scale-110" />
+            </div>
+            <div className="text-left min-w-0">
+              <span className="block text-xs font-bold tracking-wide text-white leading-tight">SOS Darurat</span>
+              <span className="block text-[10px] text-rose-100/90 font-medium leading-tight">Kontak Siaga 24 Jam</span>
             </div>
           </button>
-        )}
-      </div>
+
+          {/* Floating PANJUL Launcher Button */}
+          {!isOpen && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(true);
+                setIsExpanded(false);
+              }}
+              aria-label="Buka PANJUL"
+              className="group/panjul min-h-[44px] w-full flex items-center gap-2.5 bg-gradient-to-br from-emerald-700 to-teal-800 hover:from-emerald-600 hover:to-teal-700 text-white px-3 py-2 rounded-xl shadow-md border border-emerald-300/25 ring-1 ring-inset ring-white/15 transition-all duration-150 active:scale-[0.98] cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+              id="btn-floating-panjul"
+            >
+              <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                <PanjulCoreIcon className="w-5 h-5 text-white transition-transform duration-150 group-hover/panjul:scale-110" />
+              </div>
+              <div className="text-left min-w-0">
+                <span className="block text-xs font-bold tracking-wide text-white leading-tight">Tanya PANJUL</span>
+                <span className="block text-[10px] text-emerald-100/90 font-medium leading-tight">Asisten Layanan Desa</span>
+              </div>
+            </button>
+          )}
+        </div>
+      </aside>
 
       {/* Emergency SOS Modal */}
       <EmergencySosModal isOpen={isSosOpen} onClose={() => setIsSosOpen(false)} />
